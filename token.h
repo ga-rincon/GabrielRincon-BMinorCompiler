@@ -1,0 +1,39 @@
+#ifndef TOKEN_H
+#define TOKEN_H
+
+typedef enum {
+     TOKEN_EOF=0,
+     TOKEN_WHILE,
+     TOKEN_FOR,
+     TOKEN_IF,
+     TOKEN_ELSE,
+     TOKEN_IDENT,
+     TOKEN_BOOL,
+     TOKEN_INT,
+     TOKEN_CHAR,
+     TOKEN_STRING,
+     TOKEN_ARRAY_SUBSCRIPT,
+     TOKEN_FUNCTION_CALL,
+     TOKEN_POSTFIX_INC,
+     TOKEN_POSTFIX_DEC,
+     TOKEN_UNARY_NEG,
+     TOKEN_LOGICAL_NOT,
+     TOKEN_EXP,
+     TOKEN_MUL,
+     TOKEN_DIV,
+     TOKEN_MOD,
+     TOKEN_ADD,
+     TOKEN_SUB,
+     TOKEN_LT,
+     TOKEN_LT_ET,
+     TOKEN_GT,
+     TOKEN_GT_ET,
+     TOKEN_ET,
+     TOKEN_N_ET,
+     TOKEN_LOGICAL_AND,
+     TOKEN_LOGICAL_OR,
+     TOKEN_ASSIGNMENT,
+     TOKEN_ERROR
+} token_t;
+
+#endif
