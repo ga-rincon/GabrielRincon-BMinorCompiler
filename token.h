@@ -1,6 +1,7 @@
 #ifndef TOKEN_H
 #define TOKEN_H
 
+// Tokens for Scanner
 typedef enum {
      TOKEN_EOF,
      TOKEN_INT_NAME,
@@ -9,6 +10,9 @@ typedef enum {
      TOKEN_ARRAY_NAME,
      TOKEN_STRING_NAME,
      TOKEN_FUNCTION_NAME,
+     TOKEN_PRINT,
+     TOKEN_RETURN,
+     TOKEN_VOID,
      TOKEN_IDENT,
      TOKEN_WHILE,
      TOKEN_FOR,
@@ -16,6 +20,7 @@ typedef enum {
      TOKEN_ELSE,
      TOKEN_TRUE,
      TOKEN_FALSE,
+     TOKEN_INT,
      TOKEN_CHAR,
      TOKEN_STRING,
      TOKEN_L_REG_BRACKET,
@@ -25,7 +30,7 @@ typedef enum {
      TOKEN_L_CRLY_BRACKET,
      TOKEN_R_CRLY_BRACKET,
      TOKEN_COLON,
-     TOKEN_FUNCTION_CALL,
+     TOKEN_COMMA,
      TOKEN_POSTFIX_INC,
      TOKEN_POSTFIX_DEC,
      TOKEN_LOGICAL_NOT,

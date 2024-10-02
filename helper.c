@@ -3,6 +3,7 @@
 #include <string.h>
 #include "token.h"
 
+// Method to convert token enum to String representation
 const char * enumToStr(token_t token){
     switch(token){
         case(TOKEN_EOF):
@@ -74,9 +75,6 @@ const char * enumToStr(token_t token){
         case(TOKEN_COLON):
             return("TOKEN_COLON");
             break;
-        case(TOKEN_FUNCTION_CALL):
-            return("TOKEN_FUNCTION_CALL");
-            break;
         case(TOKEN_POSTFIX_INC):
             return("TOKEN_POSTFIX_INC");
             break;
@@ -134,5 +132,21 @@ const char * enumToStr(token_t token){
         case(TOKEN_ERROR):
             return("TOKEN_ERROR");
             break;
+        case(TOKEN_PRINT):
+            return("TOKEN_PRINT");
+            break;
+        case(TOKEN_RETURN):
+            return("TOKEN_RETURN");
+            break;
+        case(TOKEN_VOID):
+            return("TOKEN_VOID");
+            break; 
+        case(TOKEN_INT):
+            return("TOKEN_INT");
+            break;  
+        case(TOKEN_COMMA):
+            return("TOKEN_COMMA");
+            break;
     }
+    return("");
 }

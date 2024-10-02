@@ -1,7 +1,10 @@
-TOKEN_FUNCTION_CALL
-TOKEN_FUNCTION_CALL
-TOKEN_IDENT
-TOKEN_FUNCTION_CALL
-TOKEN_IDENT
-TOKEN_IDENT
-TOKEN_ERROR
+TOKEN_IDENT: ident55
+TOKEN_IDENT: ident55_
+TOKEN_IDENT: ident__55__
+TOKEN_IDENT: thisIsAReallyReallyLongIdentifierNameThatHasTonsOfLettersInIt
+TOKEN_ASSIGNMENT: =
+TOKEN_INT: 7
+TOKEN_IDENT: variable_names_may_contain_underscores_
+TOKEN_IDENT: _variables_can_start_with_an_underscore_67
+TOKEN_INT: 7
+TOKEN_IDENT: minus5

@@ -23,15 +23,15 @@ boolean                                         { return TOKEN_BOOL_NAME; }
 array                                           { return TOKEN_ARRAY_NAME; }
 string                                          { return TOKEN_STRING_NAME; }
 function                                        { return TOKEN_FUNCTION_NAME; }
-[_|{LETTER}][{CHAR}|{ESCAPE}]*                  { return TOKEN_IDENT; }
+print                                           { return TOKEN_PRINT; }
+return                                          { return TOKEN_RETURN; }
+void                                            { return TOKEN_VOID; }
 while                                           { return TOKEN_WHILE; }
 for                                             { return TOKEN_FOR; }
 if                                              { return TOKEN_IF; }
 else                                            { return TOKEN_ELSE; }
 true                                            { return TOKEN_TRUE; }
 false                                           { return TOKEN_FALSE; }
-\'[{ESCAPE}|{DIGIT}|{CHAR}]?\'                  { return TOKEN_CHAR; }
-\"[{^(\n\")}|{ESCAPE}|{DIGIT}|{CHAR}]{0,256}\"  { return TOKEN_STRING; }
 \(                                              { return TOKEN_L_REG_BRACKET; }
 \)                                              { return TOKEN_R_REG_BRACKET; }
 \[                                              { return TOKEN_L_SQ_BRACKET; }
@@ -39,7 +39,7 @@ false                                           { return TOKEN_FALSE; }
 \{                                              { return TOKEN_L_CRLY_BRACKET; }
 \}                                              { return TOKEN_R_CRLY_BRACKET; }
 \:                                              { return TOKEN_COLON; }
-{LETTER}({DIGIT}|{LETTER})*                     { return TOKEN_FUNCTION_CALL;} // This feels useless
+\,                                              { return TOKEN_COMMA; }
 \+\+                                            { return TOKEN_POSTFIX_INC; }
 \-\-                                            { return TOKEN_POSTFIX_DEC; }
 \!                                              { return TOKEN_LOGICAL_NOT; }
@@ -58,6 +58,11 @@ false                                           { return TOKEN_FALSE; }
 &&                                              { return TOKEN_LOGICAL_AND; }
 \|\|                                            { return TOKEN_LOGICAL_OR; }
 \=                                              { return TOKEN_ASSIGNMENT; }
+
+(_|{LETTER})({LETTER}|{DIGIT}|_)*               { return TOKEN_IDENT; }
+{DIGIT}+                                        { return TOKEN_INT; }
+\'([^(\s|\\)]|\\[^\s])\'                        { return TOKEN_CHAR; }
+\"([^"\\\n]|\\.){0,256}\"                       { return TOKEN_STRING; }
 .                                               { return TOKEN_ERROR; }
 %%
 int yywrap() { return 1; }

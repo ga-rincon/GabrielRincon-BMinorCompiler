@@ -38,16 +38,19 @@ int main(int argc, char *argv[])
 
 void run_scan(const char *filename)
 {
-    yyin = fopen(filename, "r");
+    yyin = fopen(filename, "r"); // Reading Required File
 
+    // Scanning and Printing Tokens to Terminal
     for(token_t token = yylex(); token != 0; token = yylex()) {
         const char * strrep = enumToStr(token);
-        printf("%s\n", strrep);
+        
+        // Error Case
         if(token == TOKEN_ERROR){
+            printf("scan error: Unexpected character ' %s ' at line %d\n" , yytext , yylineno);
             exit(1);
         }
-        
+        printf("%s: %s\n", strrep, yytext);
     }
 
-    fclose(yyin);
+    fclose(yyin); // Closing Scanner after file read
 }
