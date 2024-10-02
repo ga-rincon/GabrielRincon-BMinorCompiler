@@ -1,1 +1,5 @@
-./run-tests.sh: line 29: /cs/home/omelnyk1/path/to/bminor: No such file or directory
+TOKEN_IF
+TOKEN_L_REG_BRACKET
+TOKEN_FUNCTION_CALL
+TOKEN_GT_ET
+TOKEN_ERROR

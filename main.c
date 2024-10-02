@@ -38,13 +38,16 @@ int main(int argc, char *argv[])
 
 void run_scan(const char *filename)
 {
-    // TODO: Implement the scanner
-    char token[256];
-    FILE *fptr; 
+    yyin = fopen(filename, "r");
 
-    fptr = fopen(filename, "r"); 
-    while(fgets(token, 256, fptr)) {
-        printf("Things are Happening");
-        printf("%s", token);
+    for(token_t token = yylex(); token != 0; token = yylex()) {
+        const char * strrep = enumToStr(token);
+        printf("%s\n", strrep);
+        if(token == TOKEN_ERROR){
+            exit(1);
+        }
+        
     }
+
+    fclose(yyin);
 }

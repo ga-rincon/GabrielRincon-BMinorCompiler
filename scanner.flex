@@ -9,38 +9,55 @@
 
 DIGIT  [0-9]
 LETTER [a-zA-Z]
-SYMBOL [^("|{DIGIT}|{LETTER})] 
+CHAR   [!-~] /* might cause issues with ' " */
+ESCAPE [\\0|\\n]
 
 %%
-(" "|\t|\n)  /* skip whitespace */
-while                                { return TOKEN_WHILE; }
-for                                  { return TOKEN_FOR; }
-if                                   { return TOKEN_IF; }
-else                                 { return TOKEN_ELSE; }
-true|false                           { return TOKEN_BOOL; }
-{LETTER}({DIGIT}|{LETTER})*          { return TOKEN_IDENT; }
-\"[{DIGIT}|{LETTER}|{SYMBOL}]*\"     { return TOKEN_STRING; }
-\[{DIGIT}+\]                         { return TOKEN_ARRAY_SUBSCRIPT; }
-\(({DIGIT}|{LETTER}|{SYMBOL})\)+     { return TOKEN_FUNCTION_CALL;}
-\+\+                                 { return TOKEN_POSTFIX_INC; }
---                                   { return TOKEN_POSTFIX_DEC; }
--                                    { return TOKEN_UNARY_NEG; }
-\!                                   { return TOKEN_LOGICAL_NOT; }
-\^                                   { return TOKEN_EXP; }
-\*                                   { return TOKEN_MUL; }
-\/                                   { return TOKEN_DIV; }
-%                                    { return TOKEN_MOD; }
-\+                                   { return TOKEN_ADD; }
--                                    { return TOKEN_SUB; }
-\<                                   { return TOKEN_LT; }
-\<=                                  { return TOKEN_LT_ET; }
->                                    { return TOKEN_GT; }
->=                                   { return TOKEN_GT_ET; }
-==                                   { return TOKEN_ET; }
-!=                                   { return TOKEN_N_ET; }
-&&                                   { return TOKEN_LOGICAL_AND; }
-\|\|                                 { return TOKEN_LOGICAL_OR; }
-\=                                   { return TOKEN_ASSIGNMENT; }
-.                                    { return TOKEN_ERROR; }
+(\/\/.*\n)          /* Single-line comment */
+(\/\*(.|\n)*\*\/)   /* This type of comment */
+(" "|\t|\n|;)       /* Skip Whitespace and Semi-Colons*/
+
+integer                                         { return TOKEN_INT_NAME; }
+char                                            { return TOKEN_CHAR_NAME; }
+boolean                                         { return TOKEN_BOOL_NAME; }
+array                                           { return TOKEN_ARRAY_NAME; }
+string                                          { return TOKEN_STRING_NAME; }
+function                                        { return TOKEN_FUNCTION_NAME; }
+[_|{LETTER}][{CHAR}|{ESCAPE}]*                  { return TOKEN_IDENT; }
+while                                           { return TOKEN_WHILE; }
+for                                             { return TOKEN_FOR; }
+if                                              { return TOKEN_IF; }
+else                                            { return TOKEN_ELSE; }
+true                                            { return TOKEN_TRUE; }
+false                                           { return TOKEN_FALSE; }
+\'[{ESCAPE}|{DIGIT}|{CHAR}]?\'                  { return TOKEN_CHAR; }
+\"[{^(\n\")}|{ESCAPE}|{DIGIT}|{CHAR}]{0,256}\"  { return TOKEN_STRING; }
+\(                                              { return TOKEN_L_REG_BRACKET; }
+\)                                              { return TOKEN_R_REG_BRACKET; }
+\[                                              { return TOKEN_L_SQ_BRACKET; }
+\]                                              { return TOKEN_R_SQ_BRACKET; }
+\{                                              { return TOKEN_L_CRLY_BRACKET; }
+\}                                              { return TOKEN_R_CRLY_BRACKET; }
+\:                                              { return TOKEN_COLON; }
+{LETTER}({DIGIT}|{LETTER})*                     { return TOKEN_FUNCTION_CALL;} // This feels useless
+\+\+                                            { return TOKEN_POSTFIX_INC; }
+\-\-                                            { return TOKEN_POSTFIX_DEC; }
+\!                                              { return TOKEN_LOGICAL_NOT; }
+\^                                              { return TOKEN_EXP; }
+\*                                              { return TOKEN_MUL; }
+\/                                              { return TOKEN_DIV; }
+\%                                              { return TOKEN_MOD; }
+\+                                              { return TOKEN_ADD; }
+\-                                              { return TOKEN_SUB; }
+\<                                              { return TOKEN_LT; }
+\<=                                             { return TOKEN_LT_ET; }
+>                                               { return TOKEN_GT; }
+>=                                              { return TOKEN_GT_ET; }
+==                                              { return TOKEN_ET; }
+!=                                              { return TOKEN_N_ET; }
+&&                                              { return TOKEN_LOGICAL_AND; }
+\|\|                                            { return TOKEN_LOGICAL_OR; }
+\=                                              { return TOKEN_ASSIGNMENT; }
+.                                               { return TOKEN_ERROR; }
 %%
 int yywrap() { return 1; }
