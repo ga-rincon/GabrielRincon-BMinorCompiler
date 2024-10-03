@@ -61,8 +61,8 @@ false                                           { return TOKEN_FALSE; }
 
 (_|{LETTER})({LETTER}|{DIGIT}|_)*               { return TOKEN_IDENT; }
 {DIGIT}+                                        { return TOKEN_INT; }
-\'([^(\s|\\)]|\\[^\s])\'                        { return TOKEN_CHAR; }
-\"([^"\\\n]|\\.){0,256}\"                       { return TOKEN_STRING; }
+\'([^'\\\n]|\\[^\n\s])\'                        { return TOKEN_CHAR; }
+\"([^"\\\n]|\\[^\n\s]){0,256}\"                 { return TOKEN_STRING; }
 .                                               { return TOKEN_ERROR; }
 %%
 int yywrap() { return 1; }
