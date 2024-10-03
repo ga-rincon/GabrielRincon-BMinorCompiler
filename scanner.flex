@@ -1,0 +1,68 @@
+%{
+#include "token.h"
+#include "helper.h"
+%}
+
+%option nounput
+%option noinput
+%option yylineno
+
+DIGIT  [0-9]
+LETTER [a-zA-Z]
+CHAR   [!-~] /* might cause issues with ' " */
+ESCAPE [\\0|\\n]
+
+%%
+(\/\/.*\n)          /* Single-line comment */
+(\/\*(.|\n)*\*\/)   /* This type of comment */
+(" "|\t|\n|;)       /* Skip Whitespace and Semi-Colons*/
+
+integer                                         { return TOKEN_INT_NAME; }
+char                                            { return TOKEN_CHAR_NAME; }
+boolean                                         { return TOKEN_BOOL_NAME; }
+array                                           { return TOKEN_ARRAY_NAME; }
+string                                          { return TOKEN_STRING_NAME; }
+function                                        { return TOKEN_FUNCTION_NAME; }
+print                                           { return TOKEN_PRINT; }
+return                                          { return TOKEN_RETURN; }
+void                                            { return TOKEN_VOID; }
+while                                           { return TOKEN_WHILE; }
+for                                             { return TOKEN_FOR; }
+if                                              { return TOKEN_IF; }
+else                                            { return TOKEN_ELSE; }
+true                                            { return TOKEN_TRUE; }
+false                                           { return TOKEN_FALSE; }
+\(                                              { return TOKEN_L_REG_BRACKET; }
+\)                                              { return TOKEN_R_REG_BRACKET; }
+\[                                              { return TOKEN_L_SQ_BRACKET; }
+\]                                              { return TOKEN_R_SQ_BRACKET; }
+\{                                              { return TOKEN_L_CRLY_BRACKET; }
+\}                                              { return TOKEN_R_CRLY_BRACKET; }
+\:                                              { return TOKEN_COLON; }
+\,                                              { return TOKEN_COMMA; }
+\+\+                                            { return TOKEN_POSTFIX_INC; }
+\-\-                                            { return TOKEN_POSTFIX_DEC; }
+\!                                              { return TOKEN_LOGICAL_NOT; }
+\^                                              { return TOKEN_EXP; }
+\*                                              { return TOKEN_MUL; }
+\/                                              { return TOKEN_DIV; }
+\%                                              { return TOKEN_MOD; }
+\+                                              { return TOKEN_ADD; }
+\-                                              { return TOKEN_SUB; }
+\<                                              { return TOKEN_LT; }
+\<=                                             { return TOKEN_LT_ET; }
+>                                               { return TOKEN_GT; }
+>=                                              { return TOKEN_GT_ET; }
+==                                              { return TOKEN_ET; }
+!=                                              { return TOKEN_N_ET; }
+&&                                              { return TOKEN_LOGICAL_AND; }
+\|\|                                            { return TOKEN_LOGICAL_OR; }
+\=                                              { return TOKEN_ASSIGNMENT; }
+
+(_|{LETTER})({LETTER}|{DIGIT}|_)*               { return TOKEN_IDENT; }
+{DIGIT}+                                        { return TOKEN_INT; }
+\'([^'\\\n]|\\[^\n\s])\'                        { return TOKEN_CHAR; }
+\"([^"\\\n]|\\[^\n\s]){0,256}\"                 { return TOKEN_STRING; }
+.                                               { return TOKEN_ERROR; }
+%%
+int yywrap() { return 1; }
