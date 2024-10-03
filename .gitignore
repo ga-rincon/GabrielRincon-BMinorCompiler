@@ -1,0 +1,4 @@
+*.o
+bminor
+scanner.c
+*.out
