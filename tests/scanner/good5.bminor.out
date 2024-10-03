@@ -1,6 +1,0 @@
-TOKEN_STRING: "This is a string"
-TOKEN_STRING: "Notre \n Dame"
-TOKEN_STRING: " "
-TOKEN_STRING: " string with numbers 3213"
-TOKEN_STRING: "String with @@ works in the program"
-TOKEN_STRING: ""
