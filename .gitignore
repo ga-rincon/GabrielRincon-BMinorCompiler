@@ -2,5 +2,6 @@
 bminor
 scanner.c
 *.out
+token.h
 
 *.un~
