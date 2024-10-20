@@ -9,8 +9,14 @@ extern FILE *yyin;   // Input file for the scanner to use.
 extern int yylex();  // Scans text, returns 0 on EOF.
 extern int yylineno; // Line number of the last scanned text.
 extern char *yytext; // Actual text scanned
+const char * enumToStr(int token);
+
+
+extern int yyparse (void);
+
 
 void run_scan(const char *filename);
+void parse(const char *filename);
 
 int main(int argc, char *argv[])
 {
@@ -26,6 +32,10 @@ int main(int argc, char *argv[])
     if (strcmp(option, "-scan") == 0)
     {
         run_scan(filename);
+    } 
+    else if (strcmp(option, "-parse") == 0)
+    {
+        parse(filename);
     }
     else
     {
@@ -41,7 +51,9 @@ void run_scan(const char *filename)
     yyin = fopen(filename, "r"); // Reading Required File
 
     // Scanning and Printing Tokens to Terminal
-    for(token_t token = yylex(); token != 0; token = yylex()) {
+
+    int token = yylex();
+    for(; token != 0; token = yylex()) {
         const char * strrep = enumToStr(token);
         
         // Error Case
@@ -53,4 +65,16 @@ void run_scan(const char *filename)
     }
 
     fclose(yyin); // Closing Scanner after file read
+}
+
+void parse(const char *filename)
+{
+    yyin = fopen(filename, "r"); // Reading Required File
+    int code = yyparse(); // Parsing File, code 0 if sucessful
+    fclose(yyin); // Closing file
+    
+    if(code != 0) 
+    {
+        exit(1); // Throwing error if needed
+    }
 }
