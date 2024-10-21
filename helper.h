@@ -3,6 +3,6 @@
 
 #include "token.h"
 
-const char * enumToStr(yytoken_kind_t);
+// const char * enumToStr(yytoken_kind_t);
 
 #endif

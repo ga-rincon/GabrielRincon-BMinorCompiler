@@ -116,10 +116,14 @@ int yyerror( char *str);
     expr: expr_decl
     | expr_assi TOKEN_SEMICOLON
     | expr_arith TOKEN_SEMICOLON
+    | expr_ret TOKEN_SEMICOLON
     | expr_cond
     | expr_loop
     | stmt_print TOKEN_SEMICOLON
     | code_block
+    ;
+
+    expr_ret: TOKEN_RETURN value
     ;
 
     code_block: TOKEN_L_CRLY_BRACKET exprs TOKEN_R_CRLY_BRACKET
@@ -144,31 +148,43 @@ int yyerror( char *str);
 
 /*=========================================== INTEGER ============================================*/
     int_init: TOKEN_ASSIGNMENT expr_arith
+    | TOKEN_ASSIGNMENT array_with_index
     | %empty              
     ;
 /*=========================================== BOOLEAN ============================================*/
     bool_init: TOKEN_ASSIGNMENT boolean_expr
+    | TOKEN_ASSIGNMENT array_with_index
     | %empty
     ;
 /*========================================== CHARACTER ============================================*/
     char_init: TOKEN_ASSIGNMENT TOKEN_CHAR
+    | TOKEN_ASSIGNMENT array_with_index
     | %empty
     ;
 /*============================================ STRING =============================================*/
     str_init: TOKEN_ASSIGNMENT TOKEN_STRING
+    | TOKEN_ASSIGNMENT array_with_index
     | %empty
     ;
 /*============================================= ARRAY =============================================*/
 
-    arr_size: TOKEN_L_SQ_BRACKET TOKEN_INT TOKEN_R_SQ_BRACKET
+    arr_size: TOKEN_L_SQ_BRACKET TOKEN_INT TOKEN_R_SQ_BRACKET multi_d_arr
     | TOKEN_L_SQ_BRACKET TOKEN_IDENT TOKEN_R_SQ_BRACKET /* Will cause issues at runtime if IDENT is not int, should be checked when AST is avalible*/
     ;
 
-    arr_type: TOKEN_INT_NAME arr_init_int
-    | TOKEN_BOOL_NAME arr_init_bool 
-    | TOKEN_CHAR_NAME arr_init_char
-    | TOKEN_STRING_NAME arr_init_str
-    ; /* May need to add multidimentional arrays? */
+    multi_d_arr: TOKEN_ARRAY_NAME TOKEN_L_SQ_BRACKET TOKEN_INT TOKEN_R_SQ_BRACKET
+    | %empty
+    ;
+
+    arr_type: TOKEN_INT_NAME opt_assign arr_init_int
+    | TOKEN_BOOL_NAME opt_assign arr_init_bool 
+    | TOKEN_CHAR_NAME opt_assign arr_init_char
+    | TOKEN_STRING_NAME opt_assign arr_init_str
+    ;
+
+    opt_assign: TOKEN_ASSIGNMENT
+    | %empty
+    ;
 
 /*----------------------------------- optional initializer ----------------------------------------*/
     arr_init_int: TOKEN_L_CRLY_BRACKET int_val csi TOKEN_R_CRLY_BRACKET
@@ -185,7 +201,7 @@ int yyerror( char *str);
     ;
 
 /*---------------------------------- comma seperated values ---------------------------------------*/
-    csi: TOKEN_COMMA TOKEN_INT  csi /* Comma Seperated Integer */
+    csi: TOKEN_COMMA int_val  csi /* Comma Seperated Integer */
     | %empty
     ;
 
@@ -228,11 +244,20 @@ int yyerror( char *str);
 /*################################################################################################*/
 
     expr_assi: TOKEN_IDENT TOKEN_ASSIGNMENT value   // Type checking for ident = atomic can be checked by parser, but AST needed for ident = ident
+    | array_with_index TOKEN_ASSIGNMENT value 
+    ;
+
+    array_with_index: TOKEN_IDENT arr_index
+    ;
+
+    arr_index: TOKEN_L_SQ_BRACKET int_val TOKEN_R_SQ_BRACKET arr_index
+    | %empty
     ;
 
     value: atomic_value
     | expr_arith
     | TOKEN_IDENT
+    | array_with_index
     ;
     
     atomic_value: bool_val
@@ -316,6 +341,7 @@ int yyerror( char *str);
 
     for_expr_arith: expr_arith
     | %empty
+    ;
 
     for_loop: TOKEN_FOR TOKEN_L_REG_BRACKET for_expr_decl TOKEN_SEMICOLON for_boolean_expr TOKEN_SEMICOLON for_expr_arith TOKEN_R_REG_BRACKET code_block
     ;
@@ -371,6 +397,7 @@ int yyerror( char *str);
 
     print_list: value TOKEN_COMMA print_list
     | value
+    | %empty
     ;
 
 %%
