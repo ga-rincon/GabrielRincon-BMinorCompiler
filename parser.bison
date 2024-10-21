@@ -118,6 +118,8 @@ int yyerror( char *str);
     | expr_arith TOKEN_SEMICOLON
     | expr_cond
     | expr_loop
+    | stmt_print TOKEN_SEMICOLON
+    | code_block
     ;
 
     code_block: TOKEN_L_CRLY_BRACKET exprs TOKEN_R_CRLY_BRACKET
@@ -141,11 +143,11 @@ int yyerror( char *str);
     ;
 
 /*=========================================== INTEGER ============================================*/
-    int_init: TOKEN_ASSIGNMENT TOKEN_INT
+    int_init: TOKEN_ASSIGNMENT expr_arith
     | %empty              
     ;
 /*=========================================== BOOLEAN ============================================*/
-    bool_init: TOKEN_ASSIGNMENT bool_value
+    bool_init: TOKEN_ASSIGNMENT boolean_expr
     | %empty
     ;
 /*========================================== CHARACTER ============================================*/
@@ -172,7 +174,7 @@ int yyerror( char *str);
     arr_init_int: TOKEN_L_CRLY_BRACKET int_val csi TOKEN_R_CRLY_BRACKET
     | %empty
     ;
-    arr_init_bool: TOKEN_L_CRLY_BRACKET bool_value csb TOKEN_R_CRLY_BRACKET
+    arr_init_bool: TOKEN_L_CRLY_BRACKET bool_val csb TOKEN_R_CRLY_BRACKET
     | %empty
     ;
     arr_init_char: TOKEN_L_CRLY_BRACKET TOKEN_CHAR csc TOKEN_R_CRLY_BRACKET
@@ -218,7 +220,7 @@ int yyerror( char *str);
     ;
 
     func_init: TOKEN_ASSIGNMENT code_block
-    | %empty
+    | TOKEN_SEMICOLON
     ;
 
 /*################################################################################################*/
@@ -229,68 +231,66 @@ int yyerror( char *str);
     ;
 
     value: atomic_value
+    | expr_arith
     | TOKEN_IDENT
     ;
     
-    atomic_value: bool_value
+    atomic_value: bool_val
     | TOKEN_INT
     | TOKEN_CHAR
     | TOKEN_STRING
     ;
 
-    bool_value: TOKEN_TRUE
-    | TOKEN_FALSE
-    ;
-
-    int_val: TOKEN_INT
-    | TOKEN_IDENT;        // Needs to be checked with AST, will cause issues if not checked 
-    ;
+    
 
 /*################################################################################################*/
 /*                                      ARITHMETIC                                                */
 /*################################################################################################*/
 
-    expr_arith: arith_bracket
-    | arith_neg
-    | arith_exp
-    | arith_mul
-    | arith_div
-    | arith_mod
-    | arith_add
-    | arith_sub
-    | inc_expr
-    | dec_expr
+    int_val: TOKEN_INT
+    | TOKEN_IDENT;        // Needs to be checked with AST, will cause issues if not checked 
     ;
 
-    arith_neg: TOKEN_SUB int_val
+    arith_1: TOKEN_L_REG_BRACKET expr_arith TOKEN_R_REG_BRACKET
+    | int_val
     ;
-    arith_bracket: TOKEN_L_REG_BRACKET int_val TOKEN_R_REG_BRACKET
+
+    arith_2: arith_2 TOKEN_POSTFIX_INC
+    | arith_2 TOKEN_POSTFIX_DEC
+    | arith_1
     ;
-    arith_exp: int_val TOKEN_EXP int_val
+
+    arith_3: TOKEN_SUB arith_2
+    | arith_2
     ;
-    arith_mul: int_val TOKEN_MUL int_val
+
+    arith_4: arith_4 TOKEN_EXP arith_3
+    | arith_3
     ;
-    arith_div: int_val TOKEN_DIV int_val
+
+    arith_5: arith_5 TOKEN_MUL arith_4
+    | arith_5 TOKEN_DIV arith_4
+    | arith_5 TOKEN_MOD arith_4
+    | arith_4
     ;
-    arith_mod: int_val TOKEN_MOD int_val
+
+    arith_6: arith_6 TOKEN_ADD arith_5
+    | arith_6 TOKEN_SUB arith_5
+    | arith_5
     ;
-    arith_add: int_val TOKEN_ADD int_val
+
+    expr_arith: arith_6
     ;
-    arith_sub: int_val TOKEN_SUB int_val
-    ;
-    inc_expr: int_val TOKEN_POSTFIX_INC
-    ;
-    dec_expr: int_val TOKEN_POSTFIX_DEC
-    ;
+
 
 /*################################################################################################*/
 /*                                      CONDITIONAL                                               */
 /*################################################################################################*/
 
-    expr_cond: TOKEN_IF bracketed_boolean_expr code_block opt_else
+    expr_cond: TOKEN_IF bracketed_boolean_expr expr opt_else
     ;
 
-    opt_else: TOKEN_ELSE code_block
+    opt_else: TOKEN_ELSE expr
     | %empty
     ;
 
@@ -304,7 +304,20 @@ int yyerror( char *str);
 
     while_loop: TOKEN_WHILE bracketed_boolean_expr code_block
     ;
-    for_loop: TOKEN_FOR TOKEN_L_REG_BRACKET expr_decl TOKEN_SEMICOLON boolean_expr TOKEN_SEMICOLON arith_exp TOKEN_R_REG_BRACKET code_block
+
+
+    for_expr_decl: expr_decl
+    | %empty
+    ;
+
+    for_boolean_expr: boolean_expr
+    | %empty
+    ;
+
+    for_expr_arith: expr_arith
+    | %empty
+
+    for_loop: TOKEN_FOR TOKEN_L_REG_BRACKET for_expr_decl TOKEN_SEMICOLON for_boolean_expr TOKEN_SEMICOLON for_expr_arith TOKEN_R_REG_BRACKET code_block
     ;
 
 /*################################################################################################*/
@@ -312,7 +325,9 @@ int yyerror( char *str);
 /*################################################################################################*/
 
     bool_val: TOKEN_IDENT
-    | int_val comparisson_token int_val
+    | expr_arith comparisson_token expr_arith
+    | TOKEN_TRUE
+    | TOKEN_FALSE
     ;
 
     comparisson_token: TOKEN_LT
@@ -323,14 +338,41 @@ int yyerror( char *str);
     | TOKEN_GT
     ;
 
-    boolean_expr: bool_val
-    | TOKEN_LOGICAL_NOT bool_val
-    | bool_val TOKEN_LOGICAL_AND bool_val
-    | bool_val TOKEN_LOGICAL_OR bool_val
+    bool_1: TOKEN_L_REG_BRACKET boolean_expr TOKEN_R_REG_BRACKET
+    | bool_val
     ;
+
+    bool_2: TOKEN_LOGICAL_NOT bool_1
+    | bool_1
+    ;
+
+    bool_3: bool_3 TOKEN_LOGICAL_AND bool_2
+    | bool_2
+    ;
+
+    bool_4: bool_4 TOKEN_LOGICAL_OR bool_3
+    | bool_3
+    ;
+
+    boolean_expr: bool_4
+    ;
+
+
 
     bracketed_boolean_expr: TOKEN_L_REG_BRACKET boolean_expr TOKEN_R_REG_BRACKET
     ;
+    
+/*################################################################################################*/
+/*                                           PRINT                                                 */
+/*################################################################################################*/
+
+    stmt_print: TOKEN_PRINT print_list
+    ;
+
+    print_list: value TOKEN_COMMA print_list
+    | value
+    ;
+
 %%
 
 /* This function is called whenever the parser fails to parse the input */
