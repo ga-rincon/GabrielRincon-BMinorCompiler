@@ -109,18 +109,18 @@ int yyerror( char *str);
     program : exprs
     ;
 
-    exprs: expr TOKEN_SEMICOLON exprs
+    exprs: expr exprs
     | %empty
     ;
 
     expr: expr_decl
-    | expr_assi
-    | expr_arith
+    | expr_assi TOKEN_SEMICOLON
+    | expr_arith TOKEN_SEMICOLON
     | expr_cond
     | expr_loop
     ;
 
-    code_block: TOKEN_L_CRLY_BRACKET expr TOKEN_R_CRLY_BRACKET
+    code_block: TOKEN_L_CRLY_BRACKET exprs TOKEN_R_CRLY_BRACKET
     ;
 
 
@@ -132,11 +132,11 @@ int yyerror( char *str);
     expr_decl: TOKEN_IDENT TOKEN_COLON decl_type
     ;
 
-    decl_type: TOKEN_INT_NAME                 int_init  
-    | TOKEN_BOOL_NAME                         bool_init 
-    | TOKEN_CHAR_NAME                         char_init 
-    | TOKEN_STRING_NAME                       str_init  
-    | TOKEN_ARRAY_NAME arr_size arr_type                 // arr_init moved to arr_type
+    decl_type: TOKEN_INT_NAME                 int_init  TOKEN_SEMICOLON
+    | TOKEN_BOOL_NAME                         bool_init TOKEN_SEMICOLON
+    | TOKEN_CHAR_NAME                         char_init TOKEN_SEMICOLON
+    | TOKEN_STRING_NAME                       str_init  TOKEN_SEMICOLON
+    | TOKEN_ARRAY_NAME arr_size arr_type                TOKEN_SEMICOLON
     | TOKEN_FUNCTION_NAME func_ret param_list func_init
     ;
 

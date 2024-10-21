@@ -15,8 +15,9 @@ ESCAPE [\\0|\\n]
 %%
 (\/\/.*\n)          /* Single-line comment */
 (\/\*(.|\n)*\*\/)   /* This type of comment */
-(" "|\t|\n|;)       /* Skip Whitespace and Semi-Colons*/
+(" "|\t|\n)       /* Skip Whitespace and Semi-Colons*/
 
+\;                                              { return TOKEN_SEMICOLON; }
 integer                                         { return TOKEN_INT_NAME; }
 char                                            { return TOKEN_CHAR_NAME; }
 boolean                                         { return TOKEN_BOOL_NAME; }
