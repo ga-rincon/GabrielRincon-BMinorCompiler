@@ -4,7 +4,7 @@
 #include "token.h"
 
 // Method to convert token enum to String representation
-const char * enumToStr(token_t token){
+const char * enumToStr(yytoken_kind_t token){
     switch(token){
         case(TOKEN_EOF):
             return("TOKEN_EOF");
@@ -144,6 +144,21 @@ const char * enumToStr(token_t token){
         case(TOKEN_INT):
             return("TOKEN_INT");
             break;  
+        case (YYEMPTY):
+            return("YYEMPTY");
+            break;
+        case (YYEOF):
+            return("YYEOF");
+            break;
+        case (YYerror):
+            return("YYerror");
+            break;
+        case (YYUNDEF):
+            return("YYUNDEF");
+            break;
+        case (TOKEN_SEMICOLON):
+            return("TOKEN_SEMICOLON");
+            break;
         case(TOKEN_COMMA):
             return("TOKEN_COMMA");
             break;
