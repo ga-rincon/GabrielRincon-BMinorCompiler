@@ -119,6 +119,7 @@ int yyerror( char *str);
     | expr_ret TOKEN_SEMICOLON
     | expr_cond
     | expr_loop
+    | function_call TOKEN_SEMICOLON
     | stmt_print TOKEN_SEMICOLON
     | code_block
     ;
@@ -168,11 +169,11 @@ int yyerror( char *str);
     ;
 /*============================================= ARRAY =============================================*/
 
-    arr_size: TOKEN_L_SQ_BRACKET TOKEN_INT TOKEN_R_SQ_BRACKET multi_d_arr
+    arr_size: TOKEN_L_SQ_BRACKET expr_arith TOKEN_R_SQ_BRACKET multi_d_arr
     | TOKEN_L_SQ_BRACKET TOKEN_IDENT TOKEN_R_SQ_BRACKET /* Will cause issues at runtime if IDENT is not int, should be checked when AST is avalible*/
     ;
 
-    multi_d_arr: TOKEN_ARRAY_NAME TOKEN_L_SQ_BRACKET TOKEN_INT TOKEN_R_SQ_BRACKET
+    multi_d_arr: TOKEN_ARRAY_NAME TOKEN_L_SQ_BRACKET expr_arith TOKEN_R_SQ_BRACKET
     | %empty
     ;
 
@@ -227,12 +228,25 @@ int yyerror( char *str);
     | TOKEN_VOID
     ;
 
-    param_list: TOKEN_L_REG_BRACKET param TOKEN_R_REG_BRACKET
+    param_list: TOKEN_L_REG_BRACKET func_var_decl param TOKEN_R_REG_BRACKET| // 1+ params
+    | TOKEN_L_REG_BRACKET TOKEN_R_REG_BRACKET                                 // No params
     ;
 
-    param: expr_decl                                // Can declare fucntions as parameters in a function, should be changed?
-    | expr_decl TOKEN_COMMA param
+    param: TOKEN_COMMA func_var_decl param
     | %empty
+    ;
+
+    func_var_decl: TOKEN_IDENT TOKEN_COLON type_name
+    ;
+
+    type_name: TOKEN_INT_NAME
+    | TOKEN_BOOL_NAME
+    | TOKEN_CHAR_NAME
+    | TOKEN_STRING_NAME
+    | array_decl
+    ;
+
+    array_decl: TOKEN_ARRAY_NAME TOKEN_L_SQ_BRACKET TOKEN_R_SQ_BRACKET type_name
     ;
 
     func_init: TOKEN_ASSIGNMENT code_block
@@ -250,13 +264,13 @@ int yyerror( char *str);
     array_with_index: TOKEN_IDENT arr_index
     ;
 
-    arr_index: TOKEN_L_SQ_BRACKET int_val TOKEN_R_SQ_BRACKET arr_index
+    arr_index: TOKEN_L_SQ_BRACKET expr_arith TOKEN_R_SQ_BRACKET arr_index
     | %empty
     ;
 
     value: atomic_value
+    | function_call
     | expr_arith
-    | TOKEN_IDENT
     | array_with_index
     ;
     
@@ -264,16 +278,16 @@ int yyerror( char *str);
     | TOKEN_INT
     | TOKEN_CHAR
     | TOKEN_STRING
+    | function_call
     ;
-
-    
 
 /*################################################################################################*/
 /*                                      ARITHMETIC                                                */
 /*################################################################################################*/
 
     int_val: TOKEN_INT
-    | TOKEN_IDENT;        // Needs to be checked with AST, will cause issues if not checked 
+    | function_call
+    | TOKEN_IDENT        // Needs to be checked with AST, will cause issues if not checked 
     ;
 
     arith_1: TOKEN_L_REG_BRACKET expr_arith TOKEN_R_REG_BRACKET
@@ -331,7 +345,7 @@ int yyerror( char *str);
     ;
 
 
-    for_expr_decl: expr_decl
+    for_expr_decl: TOKEN_IDENT TOKEN_ASSIGNMENT expr_arith
     | %empty
     ;
 
@@ -343,17 +357,27 @@ int yyerror( char *str);
     | %empty
     ;
 
-    for_loop: TOKEN_FOR TOKEN_L_REG_BRACKET for_expr_decl TOKEN_SEMICOLON for_boolean_expr TOKEN_SEMICOLON for_expr_arith TOKEN_R_REG_BRACKET code_block
+    for_loop: TOKEN_FOR TOKEN_L_REG_BRACKET for_expr_decl TOKEN_SEMICOLON for_boolean_expr TOKEN_SEMICOLON for_expr_arith TOKEN_R_REG_BRACKET for_loop_end
+    ;
+
+    for_loop_end: exprs
     ;
 
 /*################################################################################################*/
 /*                                           BOOL                                                 */
 /*################################################################################################*/
 
-    bool_val: TOKEN_IDENT
-    | expr_arith comparisson_token expr_arith
+    bool_val: function_call
+    | expr_comparable comparisson_token expr_comparable
     | TOKEN_TRUE
-    | TOKEN_FALSE
+    | TOKEN_FALSE 
+    | TOKEN_IDENT
+    ;
+
+    expr_comparable: TOKEN_CHAR
+    | function_call
+    | TOKEN_IDENT
+    | expr_arith
     ;
 
     comparisson_token: TOKEN_LT
@@ -364,8 +388,8 @@ int yyerror( char *str);
     | TOKEN_GT
     ;
 
-    bool_1: TOKEN_L_REG_BRACKET boolean_expr TOKEN_R_REG_BRACKET
-    | bool_val
+    bool_1: bool_val 
+    | TOKEN_L_REG_BRACKET boolean_expr TOKEN_R_REG_BRACKET
     ;
 
     bool_2: TOKEN_LOGICAL_NOT bool_1
@@ -383,9 +407,8 @@ int yyerror( char *str);
     boolean_expr: bool_4
     ;
 
-
-
     bracketed_boolean_expr: TOKEN_L_REG_BRACKET boolean_expr TOKEN_R_REG_BRACKET
+    | TOKEN_L_REG_BRACKET function_call TOKEN_R_REG_BRACKET
     ;
     
 /*################################################################################################*/
@@ -396,6 +419,19 @@ int yyerror( char *str);
     ;
 
     print_list: value TOKEN_COMMA print_list
+    | value
+    | %empty
+    ;
+
+
+/*################################################################################################*/
+/*                                         FUNCTION                                                 */
+/*################################################################################################*/
+
+    function_call: TOKEN_IDENT TOKEN_L_REG_BRACKET func_call_params TOKEN_R_REG_BRACKET
+    ;
+
+    func_call_params: value TOKEN_COMMA func_call_params
     | value
     | %empty
     ;

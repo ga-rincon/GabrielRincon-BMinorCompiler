@@ -53,7 +53,8 @@ void run_scan(const char *filename)
 
     int token = yylex();
     for(; token != 0; token = yylex()) {
-        const char * strrep = enumToStr(token);
+        const char * strrep;
+        //enumToStr(token);
         
         // Error Case
         if(token == TOKEN_ERROR){
