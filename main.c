@@ -53,7 +53,7 @@ void run_scan(const char *filename)
 
     int token = yylex();
     for(; token != 0; token = yylex()) {
-        const char * strrep;
+        //const char * strrep;
         //enumToStr(token);
         
         // Error Case
@@ -61,7 +61,7 @@ void run_scan(const char *filename)
             printf("scan error: Unexpected character ' %s ' at line %d\n" , yytext , yylineno);
             exit(1);
         }
-        printf("%s: %s\n", strrep, yytext);
+        //printf("%s: %s\n", strrep, yytext);
     }
 
     fclose(yyin); // Closing Scanner after file read
