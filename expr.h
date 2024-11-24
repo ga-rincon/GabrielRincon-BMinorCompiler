@@ -56,4 +56,8 @@ struct expr * expr_create_boolean_literal( int c );
 struct expr * expr_create_char_literal( char c );
 struct expr * expr_create_string_literal( const char *str );
 
+void expr_resolve(struct expr *);
+
+char * expr_list_string(struct expr*);
+
 #endif

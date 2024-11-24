@@ -6,3 +6,5 @@ token.h
 parser.*
 
 *.un~
+file
+oldparser.bison

@@ -5,6 +5,8 @@
 #include "type.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "symbol.h"
+#include "scope.h"
 
 struct expr;
 
@@ -16,5 +18,9 @@ struct param_list {
 };
 
 struct param_list * param_list_create( char *name, struct type *type, struct param_list *next );
+
+int param_list_cmp(struct param_list *, struct param_list *);
+
+void param_list_resolve(struct param_list *);
 
 #endif

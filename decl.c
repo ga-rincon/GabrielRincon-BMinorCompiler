@@ -1,4 +1,7 @@
 #include "decl.h"
+#include "scope.h"
+
+extern struct scope * scope_top;
 
 struct decl * decl_create ( char *name ,
                     struct  type *type,
@@ -12,4 +15,72 @@ struct decl * decl_create ( char *name ,
     d->code = code;
     d->next = next;
     return d;
+}
+
+void decl_print_resolution(struct decl* d){
+    if(scope_level() == 1){
+        fprintf(stderr, "%s resolves to global %s\n", d->name, d->name);
+    } else {
+        fprintf(stderr, "%s resolves to local %d\n", d->name, scope_top->pos-1);
+    }
+}
+
+void decl_resolve(struct decl *d){
+
+    if(scope_top == NULL){
+        scope_enter();
+    }
+
+    if(d == NULL){
+        return;
+    }
+
+    symbol_t kind;
+
+    if(scope_level() == 1){
+        kind = SYMBOL_GLOBAL;
+    } else {
+        kind = SYMBOL_LOCAL;
+    }
+
+    d->symbol = symbol_create(kind, d->type, d->name);
+
+    expr_resolve(d->value);
+
+    if(d->type->kind != TYPE_FUNCTION){
+        if(scope_lookup_current(d->name)){
+            fprintf(stderr, "resolve error: %s is already defined in this scope\n", d->name);
+            exit(1);
+        } else {
+            scope_bind(d->name, d->symbol);
+        }
+    } else {
+        struct symbol *f = scope_lookup_current(d->name);
+        if(f != NULL) {
+            if(f->type->params){
+                if (param_list_cmp(f->type->params, d->type->params) == 0) {
+                    // AST doesn't differentiate prototype from function and code information is lost in symbol table 
+                    // meaning repopulating symbol table entry with code isn't possible
+                    if(!d->code){
+                        fprintf(stderr, "resolve error: function %s is already defined in this scope\n", d->name);
+                        exit(1);
+                    }
+                } else {
+                    scope_bind(d->name, d->symbol);
+                    decl_print_resolution(d);
+                }
+            } else {
+                scope_bind(d->name, d->symbol);
+                decl_print_resolution(d);
+            }
+        } else {
+            scope_bind(d->name, d->symbol);
+            decl_print_resolution(d);
+        }
+
+        scope_enter();
+        param_list_resolve(d->type->params);
+        stmt_resolve(d->code);
+        scope_exit();
+    }
 }

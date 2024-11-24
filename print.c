@@ -109,13 +109,13 @@ void expr_print(struct expr *e, int parent_prec, int is_array_start)
         switch (e->kind)
         {
         case EXPR_INTEGER_LITERAL:
-            printf("%d", e->literal_value);
+            printf("%d", e->integer_literal);
             break;
         case EXPR_BOOLEAN_LITERAL:
-            printf(e->literal_value ? "true" : "false");
+            printf(e->integer_literal ? "true" : "false");
             break;
         case EXPR_CHAR_LITERAL:
-            printf("\'%c\'", (char)e->literal_value);
+            printf("\'%c\'", (char)e->char_literal);
             break;
         case EXPR_STRING_LITERAL:
             printf("\"");
@@ -382,8 +382,8 @@ void type_print(struct type *t)
         break;
     case TYPE_ARRAY:
         printf("array ");
-        if (t->array_size > 0)
-            printf("[%d] ", t->array_size);
+        if (t->array_size != NULL)
+            printf("[%s] ", expr_list_string(t->array_size));
         else
             printf("[] ");
         type_print(t->subtype);

@@ -12,7 +12,7 @@
 extern char *yytext;
 extern int yylex();
 int yyerror( char *str);
-struct decl* ast = 0;
+struct decl* ast = NULL;
 %}
 
 %token TOKEN_EOF
@@ -83,7 +83,7 @@ struct decl* ast = 0;
 %%
 
     program : foundational                                                             {ast = $1;}
-    | %empty                                                                           {ast = 0;}
+    | %empty                                                                           {ast = NULL;}
     ;
 
     foundational : declaration                                                         {$$ = $1;}
