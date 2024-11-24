@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include "param_list.h"
+#include <stdbool.h>
 
 typedef enum {
 	TYPE_VOID,
@@ -22,5 +23,9 @@ struct type {
 };
 
 struct type * type_create( type_t kind, struct type *subtype, struct param_list *params, struct expr* array_size );
+
+bool type_equals( struct type *, struct type * );
+struct type * type_copy( struct type * );
+void type_delete( struct type * );
 
 #endif

@@ -1,5 +1,6 @@
 #include "decl.h"
 #include "scope.h"
+#include "print.h"
 
 extern struct scope * scope_top;
 
@@ -25,7 +26,7 @@ void decl_print_resolution(struct decl* d){
     }
 }
 
-void decl_resolve(struct decl *d){
+void decl_resolve(struct decl *d, unsigned int *errors){
 
     if(scope_top == NULL){
         scope_enter();
@@ -45,12 +46,12 @@ void decl_resolve(struct decl *d){
 
     d->symbol = symbol_create(kind, d->type, d->name);
 
-    expr_resolve(d->value);
+    expr_resolve(d->value, errors);
 
     if(d->type->kind != TYPE_FUNCTION){
         if(scope_lookup_current(d->name)){
             fprintf(stderr, "resolve error: %s is already defined in this scope\n", d->name);
-            exit(1);
+            (*errors)++;
         } else {
             scope_bind(d->name, d->symbol);
         }
@@ -63,7 +64,7 @@ void decl_resolve(struct decl *d){
                     // meaning repopulating symbol table entry with code isn't possible
                     if(!d->code){
                         fprintf(stderr, "resolve error: function %s is already defined in this scope\n", d->name);
-                        exit(1);
+                        (*errors)++;
                     }
                 } else {
                     scope_bind(d->name, d->symbol);
@@ -79,8 +80,37 @@ void decl_resolve(struct decl *d){
         }
 
         scope_enter();
-        param_list_resolve(d->type->params);
-        stmt_resolve(d->code);
+        param_list_resolve(d->type->params, errors);
+        stmt_resolve(d->code, errors);
         scope_exit();
     }
+    decl_resolve(d->next, errors);
+}
+
+void decl_typecheck(struct decl *d, unsigned int *errors)
+{
+    if(!d) return;
+    if (d->value)
+    {
+        struct type *t;
+        t = expr_typecheck(d->value, errors);
+        if (!type_equals(t, d->symbol->type))
+        {
+            printf("typecheck error: mismatch between assigned value ");
+            type_print(t);
+            printf(" (");
+            //expr_print(e->right);
+            printf(") and initialization ");
+            type_print(d->symbol->type);
+            printf(" (");
+            printf(") \n");
+            (*errors)++;
+        }
+    }
+    if (d->code)
+    {
+        stmt_typecheck(d->code, errors);
+    }
+    
+    decl_typecheck(d->next, errors);
 }

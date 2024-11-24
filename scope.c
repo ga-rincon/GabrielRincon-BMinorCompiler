@@ -1,6 +1,5 @@
 #include "scope.h"
 
-
 struct scope * scope_top = NULL;
 
 void scope_enter(){

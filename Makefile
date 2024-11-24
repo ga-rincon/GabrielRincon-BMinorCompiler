@@ -1,7 +1,7 @@
 # The top level rule indicates how to link everything together into bminor
 # Add a rule for each file that needs to be compiled.
 
-bminor: decl.o expr.o hash_table.o helper.o main.o param_list.o parser.o print.o scanner.o scope.o stmt.o symbol.o token.h type.o
+bminor: scanner.o decl.o expr.o hash_table.o helper.o main.o param_list.o parser.o print.o scope.o stmt.o symbol.o type.o
 	gcc $^ -o bminor -lm
 
 # This pattern indicates that any .o file depends
@@ -22,4 +22,4 @@ parser.c token.h: parser.bison
 # clean causes all intermediate files to be deleted.
 
 clean:
-	rm -f parser.c token.h parser.output scanner.c *.o bminor
+	rm -f .*.un~ parser.c token.h parser.output scanner.c *.o bminor

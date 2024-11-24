@@ -79,20 +79,23 @@ void parse(const char *filename)
     }
 }
 
-void resolve(const char *filename)
-{
+void resolve(const char *filename) {
+    unsigned int errors = 0;
+    
     parse(filename);
-    decl_resolve(ast);
+    decl_resolve(ast, &errors);
+    if (errors > 0) {
+        exit(1);
+    }
 }
 
 void typecheck(const char *filename)
 {
-    yyin = fopen(filename, "r"); 
-    int code = yyparse(); 
-    fclose(yyin); 
-    
-    if(code != 0) 
-    {
-        exit(1); 
+    unsigned int errors = 0;
+
+    resolve(filename);
+    decl_typecheck(ast, &errors);
+    if (errors > 0) {
+        exit(1);
     }
 }

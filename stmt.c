@@ -2,6 +2,7 @@
 #include "expr.h"
 #include "decl.h"
 #include "scope.h"
+#include "print.h"
 
 
 struct stmt * stmt_create( stmt_t kind, 
@@ -24,7 +25,7 @@ struct stmt * stmt_create( stmt_t kind,
     return s;
 }
 
-void stmt_resolve(struct stmt *s){
+void stmt_resolve(struct stmt *s, unsigned int *errors){
 
     if(s == NULL){
         return;
@@ -32,38 +33,98 @@ void stmt_resolve(struct stmt *s){
 
     switch(s->kind){
         case STMT_DECL:
-            decl_resolve(s->decl);
+            decl_resolve(s->decl, errors);
             break;
 	    case STMT_EXPR:
-            expr_resolve(s->expr);
+            expr_resolve(s->expr, errors);
             break;
 	    case STMT_IF:
-            expr_resolve(s->expr);
-            stmt_resolve(s->body);
+            expr_resolve(s->expr, errors);
+            stmt_resolve(s->body, errors);
             break;
 	    case STMT_IF_ELSE:
-            expr_resolve(s->expr);
-            stmt_resolve(s->body);
-            stmt_resolve(s->else_body);
+            expr_resolve(s->expr, errors);
+            stmt_resolve(s->body, errors);
+            stmt_resolve(s->else_body, errors);
             break;
 	    case STMT_FOR:
-            expr_resolve(s->init_expr);
-            expr_resolve(s->expr);
-            expr_resolve(s->next_expr);
-            stmt_resolve(s->body);
+            expr_resolve(s->init_expr, errors);
+            expr_resolve(s->expr, errors);
+            expr_resolve(s->next_expr, errors);
+            stmt_resolve(s->body, errors);
             break;
 	    case STMT_PRINT:
-            expr_resolve(s->expr);
+            expr_resolve(s->expr, errors);
             break;
 	    case STMT_RETURN:
-            expr_resolve(s->expr);
+            expr_resolve(s->expr, errors);
             break;
 	    case STMT_BLOCK:
             scope_enter();
-            stmt_resolve(s->body);
+            stmt_resolve(s->body, errors);
             scope_exit();
             break;
     }
 
-    stmt_resolve(s->next);
+    stmt_resolve(s->next, errors);
+}
+
+void stmt_typecheck( struct stmt *s, unsigned int *errors )
+{
+    if(!s) return;
+    struct type *t;
+    switch (s->kind)
+    {
+    case STMT_EXPR:
+        t = expr_typecheck(s->expr, errors);
+        type_delete(t);
+        break;
+    case STMT_IF:
+    case STMT_IF_ELSE:
+        t = expr_typecheck(s->expr, errors);
+        if (t->kind != TYPE_BOOLEAN)
+        {
+            printf("typecheck error: condition should be boolean. currently is ");
+            type_print(t);
+            printf(" (");
+            printf(") \n");
+            (*errors)++;
+        }
+        type_delete(t);
+        stmt_typecheck(s->body, errors);
+        stmt_typecheck(s->else_body, errors);
+        break;
+    case STMT_DECL:
+        decl_typecheck(s->decl, errors);
+        break;
+    case STMT_FOR:
+        t = expr_typecheck(s->init_expr, errors);
+        type_delete(t);
+        
+        t = expr_typecheck(s->expr, errors);
+        if (t->kind != TYPE_BOOLEAN)
+        {
+            printf("typecheck error: condition should be boolean. currently is ");
+            type_print(t);
+            printf(" (");
+            printf(") \n");
+            (*errors)++;
+        }
+        type_delete(t);
+
+        t = expr_typecheck(s->next_expr, errors);
+        type_delete(t);
+
+        stmt_typecheck(s->body, errors);
+        break;
+    case STMT_PRINT:
+    case STMT_RETURN:
+        t = expr_typecheck(s->expr, errors);
+        type_delete(t);
+        break;
+    case STMT_BLOCK:
+        stmt_typecheck(s->body, errors);
+    }
+    
+    stmt_typecheck(s->next, errors);
 }

@@ -1,4 +1,3 @@
-
 #ifndef PARAM_LIST_H
 #define PARAM_LIST_H
 
@@ -19,8 +18,10 @@ struct param_list {
 
 struct param_list * param_list_create( char *name, struct type *type, struct param_list *next );
 
-int param_list_cmp(struct param_list *, struct param_list *);
+void param_list_resolve(struct param_list *, unsigned int *errors);
 
-void param_list_resolve(struct param_list *);
+int param_list_cmp(struct param_list *, struct param_list *);
+struct param_list * param_list_copy(struct param_list * );
+void param_list_delete( struct param_list * );
 
 #endif

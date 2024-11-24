@@ -19,6 +19,7 @@ struct decl {
 
 struct decl * decl_create( char *name, struct type *type, struct expr *value, struct stmt *code, struct decl *next );
 
-void decl_resolve(struct decl *d);
+void decl_resolve(struct decl *d, unsigned int *);
+void decl_typecheck(struct decl *d, unsigned int *);
 
 #endif
