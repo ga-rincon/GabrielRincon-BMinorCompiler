@@ -1,6 +1,7 @@
 #ifndef TYPE_H
 #define TYPE_H
 
+#include <stdlib.h>
 #include "param_list.h"
 
 typedef enum {
@@ -17,9 +18,9 @@ struct type {
 	type_t kind;
 	struct param_list *params;
 	struct type *subtype;
-	int array_size;
+	struct expr *array_size;
 };
 
-struct type * type_create( type_t kind, struct type *subtype, struct param_list *params );
+struct type * type_create( type_t kind, struct type *subtype, struct param_list *params, struct expr* array_size );
 
 #endif

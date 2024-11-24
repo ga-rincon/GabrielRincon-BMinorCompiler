@@ -2,6 +2,7 @@
 #ifndef STMT_H
 #define STMT_H
 
+#include <stdlib.h>
 #include "decl.h"
 
 typedef enum {

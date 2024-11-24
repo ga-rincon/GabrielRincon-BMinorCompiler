@@ -1,6 +1,8 @@
 %{
 #include "token.h"
 #include "helper.h"
+
+void unscape(char * yytext);
 %}
 
 %option nounput
@@ -14,7 +16,7 @@ ESCAPE [\\0|\\n]
 
 %%
 (\/\/.*\n)          /* Single-line comment */
-(\/\*(.|\n)*\*\/)   /* This type of comment */
+\/\*(([^\*])|(\*+[^\/\*]))*\*+\/ /* This type of comment */
 (" "|\t|\n)       /* Skip Whitespace and Semi-Colons*/
 
 \;                                              { return TOKEN_SEMICOLON; }
@@ -62,8 +64,36 @@ false                                           { return TOKEN_FALSE; }
 
 (_|{LETTER})({LETTER}|{DIGIT}|_)*               { return TOKEN_IDENT; }
 {DIGIT}+                                        { return TOKEN_INT; }
-\'([^'\\\n]|\\[^\n\s])\'                        { return TOKEN_CHAR; }
-\"([^"\\\n]|\\[^\n\s]){0,256}\"                 { return TOKEN_STRING; }
+\'([^'\\\n]|\\[^\n\s])\'                        { unscape(yytext); return TOKEN_CHAR; }
+\"([^"\\\n]|\\[^\n\s]){0,256}\"                 { unscape(yytext); return TOKEN_STRING; }
 .                                               { return TOKEN_ERROR; }
 %%
 int yywrap() { return 1; }
+
+void unscape(char * yytext){
+    char * curr = yytext;
+    char * clairvoyance = yytext;
+
+    curr ++;
+
+    while(*curr != '\0') {
+        if(*curr == '\\'){
+            curr ++;
+            switch(*curr) {
+                case '"':
+                    *clairvoyance = '\"';
+                    break;
+                default:
+                    *clairvoyance = *curr;
+            }
+        } else {
+            *clairvoyance = *curr;
+        }
+        curr++;
+        clairvoyance++;
+    }
+
+    clairvoyance --;
+    *clairvoyance = '\0';
+    
+}

@@ -1,6 +1,7 @@
 #ifndef EXPR_H
 #define EXPR_H
 
+#include <stdlib.h>
 #include "symbol.h"
 
 typedef enum {
@@ -41,8 +42,9 @@ struct expr {
 
 	/* used by various leaf exprs */
 	const char *name;
-	int literal_value;
+	int integer_literal;
 	const char * string_literal;
+	char char_literal;
 	struct symbol *symbol;
 };
 

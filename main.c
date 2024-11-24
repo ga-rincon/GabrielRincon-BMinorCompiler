@@ -53,15 +53,12 @@ void run_scan(const char *filename)
 
     int token = yylex();
     for(; token != 0; token = yylex()) {
-        //const char * strrep;
-        //enumToStr(token);
         
         // Error Case
         if(token == TOKEN_ERROR){
             printf("scan error: Unexpected character ' %s ' at line %d\n" , yytext , yylineno);
             exit(1);
         }
-        //printf("%s: %s\n", strrep, yytext);
     }
 
     fclose(yyin); // Closing Scanner after file read
@@ -69,12 +66,12 @@ void run_scan(const char *filename)
 
 void parse(const char *filename)
 {
-    yyin = fopen(filename, "r"); // Reading Required File
-    int code = yyparse(); // Parsing File, code 0 if sucessful
-    fclose(yyin); // Closing file
+    yyin = fopen(filename, "r"); 
+    int code = yyparse(); 
+    fclose(yyin); 
     
     if(code != 0) 
     {
-        exit(1); // Throwing error if needed
+        exit(1); 
     }
 }
