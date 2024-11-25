@@ -8,3 +8,4 @@ parser.*
 *.un~
 file
 oldparser.bison
+.gdb_history

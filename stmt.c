@@ -69,7 +69,7 @@ void stmt_resolve(struct stmt *s, unsigned int *errors){
     stmt_resolve(s->next, errors);
 }
 
-void stmt_typecheck( struct stmt *s, unsigned int *errors )
+void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
 {
     if(!s) return;
     struct type *t;
@@ -91,8 +91,8 @@ void stmt_typecheck( struct stmt *s, unsigned int *errors )
             (*errors)++;
         }
         type_delete(t);
-        stmt_typecheck(s->body, errors);
-        stmt_typecheck(s->else_body, errors);
+        stmt_typecheck(s->body, d, errors);
+        stmt_typecheck(s->else_body, d, errors);
         break;
     case STMT_DECL:
         decl_typecheck(s->decl, errors);
@@ -115,16 +115,30 @@ void stmt_typecheck( struct stmt *s, unsigned int *errors )
         t = expr_typecheck(s->next_expr, errors);
         type_delete(t);
 
-        stmt_typecheck(s->body, errors);
+        stmt_typecheck(s->body, d, errors);
         break;
     case STMT_PRINT:
+        t = expr_typecheck(s->expr, errors);
+        type_delete(t);
+        break;
     case STMT_RETURN:
+        struct type *retype = expr_typecheck(s->expr, errors);
+        if (retype == NULL)
+            retype = type_create(TYPE_VOID, NULL, NULL, NULL);
+        if (!type_equals(retype, d->symbol->type->subtype))
+        {
+            printf("typecheck error: return type must match function return. Return Type is ");
+            type_print(retype);
+            printf(" (");
+            printf(") \n");
+            (*errors)++;
+        }
         t = expr_typecheck(s->expr, errors);
         type_delete(t);
         break;
     case STMT_BLOCK:
-        stmt_typecheck(s->body, errors);
+        stmt_typecheck(s->body, d, errors);
     }
     
-    stmt_typecheck(s->next, errors);
+    stmt_typecheck(s->next, d, errors);
 }

@@ -14,16 +14,18 @@ struct param_list * param_list_create( char *name,
     return p;
 }
 
-int param_list_cmp(struct param_list *p, struct param_list *q) {
+bool param_list_cmp(struct param_list *p, struct param_list *q) {
     while (p != NULL && q != NULL) {
-        if (p->type != q->type) {
-            return 1;
+        if (p->type->kind != q->type->kind) {
+            return false;
+        } else {
+            return param_list_cmp(p->next, q->next);
         }
     }
     if(p == NULL && q == NULL){
-        return 0;
+        return true;
     } else {
-        return 1;
+        return false;
     }
 }
 

@@ -59,13 +59,11 @@ void decl_resolve(struct decl *d, unsigned int *errors){
         struct symbol *f = scope_lookup_current(d->name);
         if(f != NULL) {
             if(f->type->params){
-                if (param_list_cmp(f->type->params, d->type->params) == 0) {
+                if (!param_list_cmp(f->type->params, d->type->params)) {
                     // AST doesn't differentiate prototype from function and code information is lost in symbol table 
                     // meaning repopulating symbol table entry with code isn't possible
-                    if(!d->code){
-                        fprintf(stderr, "resolve error: function %s is already defined in this scope\n", d->name);
-                        (*errors)++;
-                    }
+                    fprintf(stderr, "resolve error: function %s is already defined in this scope\n", d->name);
+                    (*errors)++;
                 } else {
                     scope_bind(d->name, d->symbol);
                     decl_print_resolution(d);
@@ -125,7 +123,23 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
     }
     if (d->code)
     {
-        stmt_typecheck(d->code, errors);
+        if (d->symbol)
+        {
+            if (!type_equals(d->symbol->type->subtype, d->type->subtype))
+            {
+                printf("typecheck error: Function return type  ");
+                type_print(d->type->subtype);
+                printf(" (");
+                // expr_print(e->right);
+                printf(") should match protoype return type\n ");
+                type_print(d->symbol->type->subtype);
+                printf(" (");
+                printf(") \n");
+                (*errors)++;
+            }
+            
+        }
+        stmt_typecheck(d->code, d, errors);
     }
 
     decl_typecheck(d->next, errors);
