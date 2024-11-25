@@ -14,26 +14,15 @@ struct type * type_create( type_t kind,
 
 bool type_equals( struct type *a, struct type *b )
 {
+    if(a == NULL && b == NULL) return true;
+    
     if( a->kind == b->kind ) {
-        if ( a->kind == TYPE_ARRAY ) {
-            if(type_equals(a->subtype, b->subtype)){
-                return true;
-            } else {
-                return false;
-            }
-        } else if ( a->kind == TYPE_FUNCTION ) {
-            if(type_equals(a->subtype, b->subtype) && param_list_cmp(a->params, b->params)){
-                return true;
-            } else {
-                return false;
-            }
-        } else {
-            return true;
-        }
-    } else {
-        return false;
+        if(type_equals(a->subtype, b->subtype) && a->array_size == b->array_size) return true;
     }
+
+    return false;
 }
+
 struct type * type_copy( struct type *t )
 {
     if(!t){

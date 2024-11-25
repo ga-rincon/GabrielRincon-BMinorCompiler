@@ -32,6 +32,7 @@ typedef enum {
 	EXPR_INCR,
 	EXPR_DECR,
 	EXPR_ARR,
+	EXPR_ARRDEREF
 } expr_t;
 
 struct expr {

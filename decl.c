@@ -89,17 +89,33 @@ void decl_resolve(struct decl *d, unsigned int *errors){
 
 void decl_typecheck(struct decl *d, unsigned int *errors)
 {
-    if(!d) return;
+    if (!d)
+        return;
     if (d->value)
     {
         struct type *t;
         t = expr_typecheck(d->value, errors);
-        if (!type_equals(t, d->symbol->type))
+        if (d->type->kind == TYPE_ARRAY)
+        {
+            if (!type_equals(t, d->type->subtype))
+            {
+                printf("typecheck error: mismatch between assigned value ");
+                type_print(t);
+                printf(" (");
+                // expr_print(e->right);
+                printf(") and initialization ");
+                type_print(d->symbol->type);
+                printf(" (");
+                printf(") \n");
+                (*errors)++;
+            }
+        }
+        else if (!type_equals(t, d->type))
         {
             printf("typecheck error: mismatch between assigned value ");
             type_print(t);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(") and initialization ");
             type_print(d->symbol->type);
             printf(" (");
@@ -111,6 +127,6 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
     {
         stmt_typecheck(d->code, errors);
     }
-    
+
     decl_typecheck(d->next, errors);
 }

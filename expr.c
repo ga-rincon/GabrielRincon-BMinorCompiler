@@ -3,9 +3,10 @@
 #include <string.h>
 #include "print.h"
 
-struct expr * expr_create( expr_t kind, 
-                    struct expr *left, 
-                    struct expr *right ) {
+struct expr *expr_create(expr_t kind,
+                         struct expr *left,
+                         struct expr *right)
+{
     struct expr *e = malloc(sizeof(*e));
     e->kind = kind;
     e->left = left;
@@ -13,66 +14,82 @@ struct expr * expr_create( expr_t kind,
     return e;
 }
 
-struct expr * expr_create_name( const char *n ){
+struct expr *expr_create_name(const char *n)
+{
     struct expr *e = expr_create(EXPR_NAME, 0, 0);
     e->name = n;
     return e;
 }
 
-struct expr * expr_create_integer_literal( int c ){
+struct expr *expr_create_integer_literal(int c)
+{
     struct expr *e = expr_create(EXPR_INTEGER_LITERAL, 0, 0);
     e->integer_literal = c;
     return e;
 }
 
-struct expr * expr_create_boolean_literal( int c ){
+struct expr *expr_create_boolean_literal(int c)
+{
     struct expr *e = expr_create(EXPR_BOOLEAN_LITERAL, 0, 0);
     e->integer_literal = c;
     return e;
 }
 
-struct expr * expr_create_char_literal( char c ){
+struct expr *expr_create_char_literal(char c)
+{
     struct expr *e = expr_create(EXPR_CHAR_LITERAL, 0, 0);
     e->char_literal = c;
     return e;
 }
 
-struct expr * expr_create_string_literal( const char *str ){
+struct expr *expr_create_string_literal(const char *str)
+{
     struct expr *e = expr_create(EXPR_STRING_LITERAL, 0, 0);
     e->string_literal = str;
     return e;
 }
 
-void expr_resolve(struct expr *e, unsigned int *errors){
+void expr_resolve(struct expr *e, unsigned int *errors)
+{
 
-    if(e == NULL){
+    if (e == NULL)
+    {
         return;
     }
 
-    if(e->kind != EXPR_NAME){
+    if (e->kind != EXPR_NAME)
+    {
         expr_resolve(e->left, errors);
         expr_resolve(e->right, errors);
-    } else {
-        if(!(e->symbol = scope_lookup(e->name))){
+    }
+    else
+    {
+        if (!(e->symbol = scope_lookup(e->name)))
+        {
             printf("resolve error: %s not found\n", e->name);
             (*errors)++;
         }
     }
 }
 
-char * expr_list_string(struct expr* e){
-    if(e){
-        char snum[16];                                          //TODO: Improve
+char *expr_list_string(struct expr *e)
+{
+    if (e && e->left != NULL)
+    {
+        char snum[16]; // TODO: Improve
         sprintf(snum, "%d", e->left->integer_literal);
-        return strcat(snum , expr_list_string(e->right));
-    } else {
+        return strcat(snum, expr_list_string(e->right));
+    }
+    else
+    {
         return NULL;
     }
 }
 
 struct type *expr_typecheck(struct expr *e, unsigned int *errors)
 {
-    if (!e) return 0;
+    if (!e)
+        return 0;
     struct type *lt = expr_typecheck(e->left, errors);
     struct type *rt = expr_typecheck(e->right, errors);
     struct type *result;
@@ -101,11 +118,11 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
             printf("typecheck error: cannot perform artimetic between ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(") and ");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(")\n");
             (*errors)++;
         }
@@ -118,23 +135,23 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
             printf("typecheck error: cannot perform logical operation between ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(") and ");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(")\n");
             (*errors)++;
         }
         result = type_create(TYPE_BOOLEAN, 0, 0, 0);
         break;
     case EXPR_NOT:
-        if(lt->kind != TYPE_BOOLEAN)
+        if (lt->kind != TYPE_BOOLEAN)
         {
             printf("typecheck error: cannot negate ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left->);
+            // expr_print(e->left->);
             printf(")\n");
             (*errors)++;
         }
@@ -151,11 +168,11 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
             printf("typecheck error: cannot compare a ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(") to a ");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(")\n");
             (*errors)++;
         }
@@ -166,17 +183,17 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
             printf("typecheck error: cannot compare ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(") to ");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(")\n");
             (*errors)++;
         }
         result = type_create(TYPE_BOOLEAN, 0, 0, 0);
         break;
-    case EXPR_SUBSCRIPT: //DO NOT KNOW
+    case EXPR_ARRDEREF: // DO NOT KNOW
         if (lt->kind == TYPE_ARRAY)
         {
             if (rt->kind != TYPE_INTEGER)
@@ -184,11 +201,11 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
                 printf("typecheck error: cannot subscript ");
                 type_print(lt);
                 printf(" (");
-                //expr_print(e->left);
+                // expr_print(e->left);
                 printf(") with ");
                 type_print(rt);
                 printf(" (");
-                //expr_print(e->right);
+                // expr_print(e->right);
                 printf(")\n");
                 (*errors)++;
             }
@@ -199,16 +216,18 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
             printf("typecheck error:  ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(") is not subscriptable with ");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(")\n");
             (*errors)++;
             result = type_copy(lt);
         }
         break;
+    case EXPR_SUBSCRIPT:
+        result = type_create(TYPE_BOOLEAN, 0, 0, 0);
     case EXPR_INCR:
     case EXPR_DECR:
         if (lt->kind != TYPE_INTEGER)
@@ -216,61 +235,90 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
             printf("typecheck error: cannot perform suffix operation on ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(")\n");
             (*errors)++;
         }
         result = type_create(TYPE_INTEGER, 0, 0, 0);
         break;
     case EXPR_NAME:
-        if(e->symbol == NULL){
+        if (e->symbol == NULL)
+        {
             printf("typecheck error: ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(") may not have been initialized (assumed to be integer)\n");
             (*errors)++;
             result = type_create(TYPE_INTEGER, 0, 0, 0);
             break;
-        } else {
+        }
+        else
+        {
             result = type_copy(e->symbol->type);
         }
         break;
     case EXPR_ASSIGN:
-        if(!type_equals(lt, rt)){
+        if (!type_equals(lt, rt))
+        {
             printf("typecheck error: cannot assign");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(") to ");
             type_print(lt);
             printf(" (");
-            //expr_print(e->left);
+            // expr_print(e->left);
             printf(")\n\n");
             (*errors)++;
         }
         result = type_copy(lt);
         break;
     case EXPR_CALL:
-        if(lt->kind != TYPE_FUNCTION){
+        if (lt->kind != TYPE_FUNCTION)
+        {
             printf("typecheck error: ");
             type_print(rt);
             printf(" (");
-            //expr_print(e->right);
+            // expr_print(e->right);
             printf(") is not a function\n");
             (*errors)++;
-        } else if(!param_list_cmp(e->left->symbol->type->params, e->right->left->symbol->type->params)){
-            printf("typecheck error: function call ");
-            type_print(rt);
-            printf(" (");
-            //expr_print(e->right);
-            printf(") does not match function signature\n");
-            (*errors)++;
+            result = type_copy(lt);
+            break;
         }
-        result = type_copy(lt->subtype);
-        break;
+        else
+        {
+            if (e->right != NULL)
+            {
+                if (e->right->left->kind == EXPR_ARG)
+                {
+                    if (!param_list_call_cmp(e->right->left, e->left->symbol->type->params))
+                    {
+                        printf("typecheck error: function call ");
+                        type_print(rt);
+                        printf(" (");
+                        // expr_print(e->right);
+                        printf(") does not match function signature\n");
+                        (*errors)++;
+                    }
+                    result = type_copy(lt->subtype);
+                    break;
+                }
+            } else {
+                if(e->left->symbol->type->params == NULL){
+                    printf("typecheck error: function call ");
+                        type_print(rt);
+                        printf(" (");
+                        // expr_print(e->right);
+                        printf(") does not match function signature\n");
+                        (*errors)++;
+                }
+                result = type_copy(lt->subtype);
+                break;
+            }
+        }
     case EXPR_ARG:
-        result = type_create(TYPE_INTEGER, 0, 0, 0); //Signature matching is done is resolution/function typechecking
+        result = type_create(TYPE_INTEGER, 0, 0, 0); // Signature matching is done is resolution/function typechecking
         break;
     case EXPR_ARR:
         result = type_create(TYPE_ARRAY, 0, 0, 0);

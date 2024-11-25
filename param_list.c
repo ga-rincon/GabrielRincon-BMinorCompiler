@@ -1,5 +1,6 @@
 #include "param_list.h"
 #include "scope.h"
+#include "expr.h"
 
 extern struct scope * scope_top;
 
@@ -62,4 +63,45 @@ void param_list_delete( struct param_list *p )
     type_delete(p->type);
 
     free(p);
+}
+
+bool param_list_call_cmp(struct expr *p, struct param_list *q)
+{
+    if (!p && !q)
+    {
+        return true;
+    }
+    if (!p || !q)
+    {
+        return false;
+    }
+    if (p->right == NULL)
+    {
+        if (type_equals(expr_typecheck(p->left, 0), q->type))
+        {
+            return param_list_call_cmp(NULL, q->next);
+        }
+        else
+        {
+            return false;
+        }
+    }
+    else
+    {
+        if (type_equals(expr_typecheck(p->left, 0), q->type))
+        {
+            if (q->next)
+            {
+                return param_list_call_cmp(p->right, q->next);
+            }
+            else
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+    }
 }
