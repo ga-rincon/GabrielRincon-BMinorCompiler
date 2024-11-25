@@ -15,9 +15,12 @@ struct type * type_create( type_t kind,
 bool type_equals( struct type *a, struct type *b )
 {
     if(a == NULL && b == NULL) return true;
+    if(!a || !b){
+        return false;
+    }
     
     if( a->kind == b->kind ) {
-        if(type_equals(a->subtype, b->subtype) && a->array_size == b->array_size) return true;
+        if(type_equals(a->subtype, b->subtype)) return true;
     }
 
     return false;

@@ -261,7 +261,7 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
     case EXPR_ASSIGN:
         if (!type_equals(lt, rt))
         {
-            printf("typecheck error: cannot assign");
+            printf("typecheck error: cannot assign ");
             type_print(rt);
             printf(" (");
             expr_print(e->right, 0, 0);

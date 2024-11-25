@@ -95,12 +95,12 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
         t = expr_typecheck(d->value, errors);
         if (d->type->kind == TYPE_ARRAY)
         {
-            if (!type_equals(t, d->type->subtype))
+            if (t->kind != TYPE_ARRAY)
             {
                 printf("typecheck error: mismatch between assigned value ");
                 type_print(t);
                 printf(" (");
-                // expr_print(e->right);
+                decl_print(d);
                 printf(") and initialization ");
                 type_print(d->symbol->type);
                 printf(" (");
@@ -113,7 +113,7 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
             printf("typecheck error: mismatch between assigned value ");
             type_print(t);
             printf(" (");
-            // expr_print(e->right);
+            decl_print(d);
             printf(") and initialization ");
             type_print(d->symbol->type);
             printf(" (");
@@ -130,7 +130,7 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
                 printf("typecheck error: Function return type  ");
                 type_print(d->type->subtype);
                 printf(" (");
-                // expr_print(e->right);
+                decl_print(d);
                 printf(") should match protoype return type\n ");
                 type_print(d->symbol->type->subtype);
                 printf(" (");
