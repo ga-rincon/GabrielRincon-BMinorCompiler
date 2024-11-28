@@ -1,3 +1,4 @@
+#include <string.h>
 #include "decl.h"
 #include "scope.h"
 #include "print.h"
@@ -147,39 +148,44 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
 }
 
 char *decl_2dot(struct decl *d, struct dot_node_counter *counter) {
-    char buffer[256];
-    char *target;
-    char *node;
+    char buffer[256], fields[128];
+    char *target, *node;
 
     if (d == NULL) return NULL;
 
     node = (char *)malloc(10);
     sprintf(node, "decl_%04d", counter->decl++);
 
+	fields[0] = 0;
     if ((target = type_2dot(d->type, counter)) != NULL) {
         printf("  %s:type -> %s [color=1]\n", node, target);
+		!fields[0] ? strcat(fields, "<type>type") : strcat(fields, "|<type>type");
         free(target);
     }
     if ((target = expr_2dot(d->value, counter)) != NULL) {
         printf("  %s:value -> %s [color=1]\n", node, target);
+		!fields[0] ? strcat(fields, "<value>value") : strcat(fields, "|<value>value");
         free(target);
     }
     if ((target = stmt_2dot(d->code, counter)) != NULL) {
         printf("  %s:code -> %s [color=1]\n", node, target);
+		!fields[0] ? strcat(fields, "<code>code") : strcat(fields, "|<code>code");
         free(target);
     }
     if ((target = symbol_2dot(d->symbol, counter)) != NULL) {
         printf("  %s:symbol -> %s [color=1]\n", node, target);
+		!fields[0] ? strcat(fields, "<symbol>symbol") : strcat(fields, "|<symbol>symbol");
         free(target);
     }
     if ((target = decl_2dot(d->next, counter)) != NULL) {
         printf("  %s:next -> %s [color=1]\n", node, target);
+		!fields[0] ? strcat(fields, "<next>next") : strcat(fields, "|<next>next");
         free(target);
     }
 
     sprintf(buffer,
-        "  %s [shape=record label=\"{DECL \\\"%s\\\" | {<type>type|<value>value|<code>code|<next>next}}\" color=1];\n",
-        node, d->name
+        "  %s [shape=record label=\"{DECL \\\"%s\\\" | {%s}}\" color=1];\n",
+        node, d->name, fields
     );
     printf("%s", buffer);
 

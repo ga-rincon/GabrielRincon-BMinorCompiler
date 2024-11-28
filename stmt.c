@@ -1,3 +1,4 @@
+#include <string.h>
 #include "stmt.h"
 #include "expr.h"
 #include "decl.h"
@@ -19,7 +20,7 @@ struct stmt * stmt_create( stmt_t kind,
     s->decl = decl;
     s->init_expr = init_expr;
     s->expr = expr;
-    s->next_expr = expr;
+    s->next_expr = next_expr;
     s->body = body;
     s->else_body = else_body;
     s->next = next;
@@ -145,47 +146,54 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
 }
 
 char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
-    char buffer[256];
-    char *target;
-    char *node;
+    char buffer[256], fields[128];
+    char *target, *node;
 
     if (s == NULL) return NULL;
 
     node = (char *)malloc(10);
     sprintf(node, "stmt_%04d", counter->stmt++);
 
+	fields[0] = 0;
     if ((target = decl_2dot(s->decl, counter)) != NULL) {
         printf("  %s:decl -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<decl>decl") : strcat(fields, "|<decl>decl");
         free(target);
     }
     if ((target = expr_2dot(s->init_expr, counter)) != NULL) {
         printf("  %s:init_expr -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<init_expr>init_expr") : strcat(fields, "|<init_expr>init_expr");
         free(target);
     }
     if ((target = expr_2dot(s->expr, counter)) != NULL) {
         printf("  %s:expr -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<expr>expr") : strcat(fields, "|<expr>expr");
         free(target);
     }
     if ((target = expr_2dot(s->next_expr, counter)) != NULL) {
         printf("  %s:next_expr -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<next_expr>next_expr") : strcat(fields, "|<next_expr>next_expr");
         free(target);
     }
     if ((target = stmt_2dot(s->body, counter)) != NULL) {
         printf("  %s:body -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<body>body") : strcat(fields, "|<body>body");
         free(target);
     }
     if ((target = stmt_2dot(s->else_body, counter)) != NULL) {
         printf("  %s:else_body -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<else_body>else_body") : strcat(fields, "|<else_body>else_body");
         free(target);
     }
     if ((target = stmt_2dot(s->next, counter)) != NULL) {
         printf("  %s:next -> %s [color=5]\n", node, target);
+		!fields[0] ? strcat(fields, "<next>next") : strcat(fields, "|<next>next");
         free(target);
     }
 
     sprintf(buffer,
-        "  %s [shape=record label=\"{%s | {<decl>decl|<init_expr>init_expr|<expr>expr|<next_expr>next_expr|<body>body|<else_body>else_body|<next>next}}\" color=5];\n",
-        node, STMT_LABEL[s->kind]
+        "  %s [shape=record label=\"{%s | {%s}}\" color=5];\n",
+        node, STMT_LABEL[s->kind], fields
 
     );
     printf("%s", buffer);

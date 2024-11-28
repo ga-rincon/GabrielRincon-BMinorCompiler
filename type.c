@@ -1,3 +1,4 @@
+#include <string.h>
 #include "type.h"
 #include "expr.h"
 #include "helper.h"
@@ -50,31 +51,34 @@ void type_delete( struct type *t )
 }
 
 char *type_2dot(struct type *t, struct dot_node_counter *counter) {
-    char buffer[256];
-    char *target;
-    char *node;
+    char buffer[256], fields[128];
+    char *target, *node;
 
     if (t == NULL) return NULL;
 
     node = (char *)malloc(10);
     sprintf(node, "type_%04d", counter->type++);
 
+	fields[0] = 0;
     if ((target = param_list_2dot(t->params, counter)) != NULL) {
         printf("  %s:params -> %s [color=2]\n", node, target);
+		!fields[0] ? strcat(fields, "<params>params") : strcat(fields, "|<params>params");
         free(target);
     }
     if ((target = type_2dot(t->subtype, counter)) != NULL) {
         printf("  %s:subtype -> %s [color=2]\n", node, target);
+		!fields[0] ? strcat(fields, "<subtype>subtype") : strcat(fields, "|<subtype>subtype");
         free(target);
     }
     if ((target = expr_2dot(t->array_size, counter)) != NULL) {
         printf("  %s:array_size -> %s [color=2]\n", node, target);
+		!fields[0] ? strcat(fields, "<array_size>array_size") : strcat(fields, "|<array_size>array_size");
         free(target);
     }
 
     sprintf(buffer,
-        "  %s [shape=record label=\"{%s | {<params>params|<subtype>subtype|<array_size>array_size}}\" color=2];\n",
-        node, TYPE_LABEL[t->kind]
+        "  %s [shape=record label=\"{%s | {%s}}\" color=2];\n",
+        node, TYPE_LABEL[t->kind], fields
     );
     printf("%s", buffer);
 

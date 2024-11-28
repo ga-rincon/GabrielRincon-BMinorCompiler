@@ -1,3 +1,4 @@
+#include <string.h>
 #include "param_list.h"
 #include "scope.h"
 #include "expr.h"
@@ -110,31 +111,34 @@ bool param_list_call_cmp(struct expr *p, struct param_list *q)
 }
 
 char *param_list_2dot(struct param_list *p, struct dot_node_counter *counter) {
-    char buffer[256];
-    char *target;
-    char *node;
+    char buffer[256], fields[128];
+    char *target, *node;
 
     if (p == NULL) return NULL;
 
     node = (char *)malloc(11);
     sprintf(node, "param_%04d", counter->decl++);
 
+	fields[0] = 0;
     if ((target = type_2dot(p->type, counter)) != NULL) {
+		!fields[0] ? strcat(fields, "<type>type") : strcat(fields, "|<type>type");
         printf("  %s:type -> %s [color=4]\n", node, target);
         free(target);
     }
     if ((target = symbol_2dot(p->symbol, counter)) != NULL) {
+		!fields[0] ? strcat(fields, "<symbol>symbol") : strcat(fields, "|<symbol>symbol");
         printf("  %s:symbol -> %s [color=4]\n", node, target);
         free(target);
     }
     if ((target = param_list_2dot(p->next, counter)) != NULL) {
+		!fields[0] ? strcat(fields, "<next>next") : strcat(fields, "|<next>next");
         printf("  %s:next -> %s [color=4]\n", node, target);
         free(target);
     }
 
     sprintf(buffer,
-        "  %s [shape=record label=\"{PARAM_LIST \\\"%s\\\" | {<type>type|<symbol>symbol|<next>next}}\" color=4];\n",
-        node, p->name
+        "  %s [shape=record label=\"{PARAM_LIST \\\"%s\\\" | {%s}}\" color=4];\n",
+        node, p->name, fields
     );
     printf("%s", buffer);
 

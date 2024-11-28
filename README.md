@@ -6,12 +6,10 @@ Gabriel Rincon (218624734),
 
 # To generate all the dot diagrams:
 PALETTES=(
-   "accent6" "brbg6"   "bugn6"     "bupu6"
-   "gnbu6"   "orrd6"   "paired6"   "piyg6"
-   "prgn6"   "pubu6"   "pubugn6"   "puor6"
-   "purd6"   "rdbu6"   "rdgy6"     "rdpu6"
-   "rdylbu6" "rdylgn6" "spectral6" "ylgn6"
-   "ylgnbu6" "ylorbr6" "ylorrd6"   
+   "accent6" "brbg6"     "bupu6"   "gnbu6"
+   "orrd6"   "paired6"   "piyg6"   "prgn6"
+   "puor6"   "rdbu6"     "rdgy6"   "rdylbu6"
+   "rdylgn6" "spectral6" "ylorrd6"
 )
 CUR_PALETTE=0
 find . -name \*.bminor | sort -V | while read f; do

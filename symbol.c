@@ -1,3 +1,4 @@
+#include <string.h>
 #include "symbol.h"
 #include "helper.h"
 
@@ -12,23 +13,24 @@ return s;
 }
 
 char *symbol_2dot(struct symbol *s, struct dot_node_counter *counter) {
-    char buffer[256];
-    char *target;
-    char *node;
+    char buffer[256], fields[128];
+    char *target, *node;
 
     if (s == NULL) return NULL;
 
     node = (char *)malloc(12);
     sprintf(node, "symbol_%04d", counter->symbol++);
 
+	fields[0] = 0;
     if ((target = type_2dot(s->type, counter)) != NULL) {
         printf("  %s:type -> %s [color=6]\n", node, target);
+		strcat(fields, "<type>type|");
         free(target);
     }
 
     sprintf(buffer,
-        "  %s [shape=record label=\"{%s \\\"%s\\\" | {<type>type|which = %d}}\" color=6];\n",
-        node, SYMBOL_LABEL[s->kind], s->name, s->which
+        "  %s [shape=record label=\"{%s \\\"%s\\\" | {%swhich = %d}}\" color=6];\n",
+        node, SYMBOL_LABEL[s->kind], s->name, fields, s->which
     );
     printf("%s", buffer);
 

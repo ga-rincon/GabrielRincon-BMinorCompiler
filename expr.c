@@ -334,47 +334,65 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
 }
 
 char *expr_2dot(struct expr *e, struct dot_node_counter *counter) {
-    char buffer[256];
-    char *target;
-    char *node;
+    char buffer[256], fields[128];
+    char *target, *node;
 
     if (e == NULL) return NULL;
 
     node = (char *)malloc(10);
     sprintf(node, "expr_%04d", counter->expr++);
 
+	fields[0] = 0;
     if ((target = expr_2dot(e->left, counter)) != NULL) {
+		!fields[0] ? strcat(fields, "<left>left") : strcat(fields, "|<left>left");
         printf("  %s:left -> %s [color=3]\n", node, target);
         free(target);
     }
     if ((target = expr_2dot(e->right, counter)) != NULL) {
+		!fields[0] ? strcat(fields, "<right>right") : strcat(fields, "|<right>right");
         printf("  %s:right -> %s [color=3]\n", node, target);
         free(target);
     }
     if ((target = symbol_2dot(e->symbol, counter)) != NULL) {
+		!fields[0] ? strcat(fields, "<symbol>symbol") : strcat(fields, "|<symbol>symbol");
         printf("  %s:symbol -> %s [color=3]\n", node, target);
         free(target);
     }
 
     if (e->kind == EXPR_INTEGER_LITERAL) {
         sprintf(buffer,
-            "  %s [shape=record label=\"{%s: %d | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
+            "  %s [shape=record label=\"{%s|%d}\" color=3];\n",
             node, EXPR_LABEL[e->kind], e->integer_literal
         );
+		if (fields[0]) fprintf(stderr, "Warning none of the fields should present in a literal expression\n");
     } else if (e->kind == EXPR_CHAR_LITERAL) {
-        sprintf(buffer,
-            "  %s [shape=record label=\"{%s: %c | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
-            node, EXPR_LABEL[e->kind], e->char_literal
-        );
+        if (e->char_literal == '\\') {
+			sprintf(buffer,
+				"  %s [shape=record label=\"{%s|\\\\}\" color=3];\n",
+				node, EXPR_LABEL[e->kind]
+			);
+		} else {
+			sprintf(buffer,
+				"  %s [shape=record label=\"{%s|%c}\" color=3];\n",
+				node, EXPR_LABEL[e->kind], e->char_literal
+			);
+		}
+		if (fields[0]) fprintf(stderr, "Warning none of the fields should present in a literal expression\n");
     } else if (e->kind == EXPR_STRING_LITERAL) {
+		sprintf(buffer,
+			"  %s [shape=record label=\"{%s|\\\"%s\\\"}\" color=3];\n",
+			node, EXPR_LABEL[e->kind], e->string_literal
+		);
+		if (fields[0]) fprintf(stderr, "Warning none of the fields should present in a literal expression\n");
+    } else if (e->kind == EXPR_NAME) {
         sprintf(buffer,
-            "  %s [shape=record label=\"{%s: \\\"%s\\\" \\\"%s\\\" | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
-            node, EXPR_LABEL[e->kind], e->name, e->string_literal
+            "  %s [shape=record label=\"{%s|\\\"%s\\\"}\" color=3];\n",
+            node, EXPR_LABEL[e->kind], e->name ? e->name : ""
         );
     } else {
         sprintf(buffer,
-            "  %s [shape=record label=\"{%s \\\"%s\\\" | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
-            node, EXPR_LABEL[e->kind], e->name ? e->name : ""
+            "  %s [shape=record label=\"{%s | {%s}}\" color=3];\n",
+            node, EXPR_LABEL[e->kind], fields
         );
     }
     printf("%s", buffer);
