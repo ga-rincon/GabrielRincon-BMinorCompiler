@@ -1,7 +1,9 @@
 #ifndef TYPE_H
 #define TYPE_H
 
+#include <stdlib.h>
 #include "param_list.h"
+#include <stdbool.h>
 
 typedef enum {
 	TYPE_VOID,
@@ -17,9 +19,13 @@ struct type {
 	type_t kind;
 	struct param_list *params;
 	struct type *subtype;
-	int array_size;
+	struct expr *array_size;
 };
 
-struct type * type_create( type_t kind, struct type *subtype, struct param_list *params );
+struct type * type_create( type_t kind, struct type *subtype, struct param_list *params, struct expr* array_size );
+
+bool type_equals( struct type *, struct type * );
+struct type * type_copy( struct type * );
+void type_delete( struct type * );
 
 #endif

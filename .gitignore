@@ -3,5 +3,9 @@ bminor
 scanner.c
 *.out
 token.h
+parser.*
 
 *.un~
+file
+oldparser.bison
+.gdb_history

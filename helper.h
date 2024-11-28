@@ -1,6 +1,8 @@
 #ifndef HELPER_H
 #define HELPER_H
 
-const char * enumToStr(token_t);
+#include "token.h"
+
+// const char * enumToStr(yytoken_kind_t);
 
 #endif

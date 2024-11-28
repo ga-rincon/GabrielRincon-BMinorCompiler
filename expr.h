@@ -1,6 +1,7 @@
 #ifndef EXPR_H
 #define EXPR_H
 
+#include <stdlib.h>
 #include "symbol.h"
 
 typedef enum {
@@ -31,6 +32,7 @@ typedef enum {
 	EXPR_INCR,
 	EXPR_DECR,
 	EXPR_ARR,
+	EXPR_ARRDEREF
 } expr_t;
 
 struct expr {
@@ -41,17 +43,23 @@ struct expr {
 
 	/* used by various leaf exprs */
 	const char *name;
-	int literal_value;
+	int integer_literal;
 	const char * string_literal;
+	char char_literal;
 	struct symbol *symbol;
 };
 
-struct expr * expr_create( expr_t kind, struct expr *left, struct expr *right );
+struct expr * expr_create( expr_t , struct expr *, struct expr * );
 
-struct expr * expr_create_name( const char *n );
-struct expr * expr_create_integer_literal( int c );
-struct expr * expr_create_boolean_literal( int c );
-struct expr * expr_create_char_literal( char c );
-struct expr * expr_create_string_literal( const char *str );
+struct expr * expr_create_name( const char * );
+struct expr * expr_create_integer_literal( int  );
+struct expr * expr_create_boolean_literal( int  );
+struct expr * expr_create_char_literal( char  );
+struct expr * expr_create_string_literal( const char * );
+
+void expr_resolve(struct expr *, unsigned int *);
+struct type *expr_typecheck(struct expr *, unsigned int *);
+
+char * expr_list_string(struct expr*);
 
 #endif
