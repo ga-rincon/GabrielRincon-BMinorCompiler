@@ -16,10 +16,11 @@ extern struct decl *ast;
 extern int yyparse (void);
 
 
-void run_scan(const char *filename);
-void parse(const char *filename);
-void resolve(const char *filename);
-void typecheck(const char *filename);
+void run_scan(const char *);
+void parse(const char *);
+void resolve(const char *);
+void typecheck(const char *);
+void ast2dot(const char *);
 
 int main(int argc, char *argv[])
 {
@@ -36,6 +37,8 @@ int main(int argc, char *argv[])
         run_scan(filename);
     } else if (strcmp(option, "-parse") == 0) {
         parse(filename);
+    } else if (strcmp(option, "-ast2dot") == 0) {
+        ast2dot(filename);
     } else if (strcmp(option, "-resolve") == 0) {
         resolve(filename);
     } else if (strcmp(option, "-typecheck") == 0) {
@@ -98,4 +101,28 @@ void typecheck(const char *filename)
     if (errors > 0) {
         exit(1);
     }
+}
+
+void ast2dot(const char *filename) {
+    char *color_palette = NULL;
+    struct dot_node_counter counter = {0, 0, 0, 0, 0, 0};
+
+    parse(filename);
+
+    color_palette = getenv("COLOR_PALETTE");
+    if (color_palette == NULL) {
+        color_palette = "accent6";
+    }
+    printf("digraph G {\n");
+    printf("  graph [fontname=\"Helvetica\" colorscheme=%s label=\"%s (color palette: %s)\" labelloc=t fontsize=\"30pt\" ];\n",
+           color_palette, filename, color_palette);
+    printf("  node [fontname=\"Helvetica\" colorscheme=%s pendwith=2];\n",
+           color_palette);
+    printf("  edge [fontname=\"Helvetica\" colorscheme=%s pendwith=3];\n",
+           color_palette);
+    printf("\n");
+
+    decl_2dot(ast, &counter);
+
+    printf("}\n");
 }

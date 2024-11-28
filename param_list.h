@@ -1,12 +1,13 @@
 #ifndef PARAM_LIST_H
 #define PARAM_LIST_H
 
-#include "type.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include "symbol.h"
 #include "scope.h"
-#include <stdbool.h>
+#include "type.h"
+#include "helper.h"
 
 struct expr;
 
@@ -25,5 +26,6 @@ bool param_list_cmp(struct param_list *, struct param_list *);
 struct param_list * param_list_copy(struct param_list * );
 void param_list_delete( struct param_list * );
 bool param_list_call_cmp(struct expr *, struct param_list *);
+char *param_list_2dot(struct param_list *, struct dot_node_counter *);
 
 #endif

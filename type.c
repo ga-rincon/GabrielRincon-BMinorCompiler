@@ -1,4 +1,6 @@
 #include "type.h"
+#include "expr.h"
+#include "helper.h"
 
 struct type * type_create( type_t kind, 
                     struct type *subtype, 
@@ -45,4 +47,36 @@ void type_delete( struct type *t )
     type_delete(t->subtype);
 
     free(t);
+}
+
+char *type_2dot(struct type *t, struct dot_node_counter *counter) {
+    char buffer[256];
+    char *target;
+    char *node;
+
+    if (t == NULL) return NULL;
+
+    node = (char *)malloc(10);
+    sprintf(node, "type_%04d", counter->type++);
+
+    if ((target = param_list_2dot(t->params, counter)) != NULL) {
+        printf("  %s:params -> %s [color=2]\n", node, target);
+        free(target);
+    }
+    if ((target = type_2dot(t->subtype, counter)) != NULL) {
+        printf("  %s:subtype -> %s [color=2]\n", node, target);
+        free(target);
+    }
+    if ((target = expr_2dot(t->array_size, counter)) != NULL) {
+        printf("  %s:array_size -> %s [color=2]\n", node, target);
+        free(target);
+    }
+
+    sprintf(buffer,
+        "  %s [shape=record label=\"{%s | {<params>params|<subtype>subtype|<array_size>array_size}}\" color=2];\n",
+        node, TYPE_LABEL[t->kind]
+    );
+    printf("%s", buffer);
+
+    return node;
 }

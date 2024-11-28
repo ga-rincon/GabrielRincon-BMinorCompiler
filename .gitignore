@@ -4,6 +4,9 @@ scanner.c
 *.out
 token.h
 parser.*
+*.pdf
+*.svg
+*.dot
 
 *.un~
 file

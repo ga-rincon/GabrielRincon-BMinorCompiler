@@ -2,6 +2,7 @@
 #include "scope.h"
 #include <string.h>
 #include "print.h"
+#include "helper.h"
 
 struct expr *expr_create(expr_t kind,
                          struct expr *left,
@@ -330,4 +331,53 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
     type_delete(lt);
     type_delete(rt);
     return result;
+}
+
+char *expr_2dot(struct expr *e, struct dot_node_counter *counter) {
+    char buffer[256];
+    char *target;
+    char *node;
+
+    if (e == NULL) return NULL;
+
+    node = (char *)malloc(10);
+    sprintf(node, "expr_%04d", counter->expr++);
+
+    if ((target = expr_2dot(e->left, counter)) != NULL) {
+        printf("  %s:left -> %s [color=3]\n", node, target);
+        free(target);
+    }
+    if ((target = expr_2dot(e->right, counter)) != NULL) {
+        printf("  %s:right -> %s [color=3]\n", node, target);
+        free(target);
+    }
+    if ((target = symbol_2dot(e->symbol, counter)) != NULL) {
+        printf("  %s:symbol -> %s [color=3]\n", node, target);
+        free(target);
+    }
+
+    if (e->kind == EXPR_INTEGER_LITERAL) {
+        sprintf(buffer,
+            "  %s [shape=record label=\"{%s: %d | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
+            node, EXPR_LABEL[e->kind], e->integer_literal
+        );
+    } else if (e->kind == EXPR_CHAR_LITERAL) {
+        sprintf(buffer,
+            "  %s [shape=record label=\"{%s: %c | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
+            node, EXPR_LABEL[e->kind], e->char_literal
+        );
+    } else if (e->kind == EXPR_STRING_LITERAL) {
+        sprintf(buffer,
+            "  %s [shape=record label=\"{%s: \\\"%s\\\" \\\"%s\\\" | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
+            node, EXPR_LABEL[e->kind], e->name, e->string_literal
+        );
+    } else {
+        sprintf(buffer,
+            "  %s [shape=record label=\"{%s \\\"%s\\\" | {<left>left|<right>right|<symbol>symbol}}\" color=3];\n",
+            node, EXPR_LABEL[e->kind], e->name ? e->name : ""
+        );
+    }
+    printf("%s", buffer);
+
+    return node;
 }

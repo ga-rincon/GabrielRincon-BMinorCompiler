@@ -3,6 +3,7 @@
 #include "decl.h"
 #include "scope.h"
 #include "print.h"
+#include "helper.h"
 
 
 struct stmt * stmt_create( stmt_t kind, 
@@ -35,31 +36,31 @@ void stmt_resolve(struct stmt *s, unsigned int *errors){
         case STMT_DECL:
             decl_resolve(s->decl, errors);
             break;
-	    case STMT_EXPR:
+        case STMT_EXPR:
             expr_resolve(s->expr, errors);
             break;
-	    case STMT_IF:
+        case STMT_IF:
             expr_resolve(s->expr, errors);
             stmt_resolve(s->body, errors);
             break;
-	    case STMT_IF_ELSE:
+        case STMT_IF_ELSE:
             expr_resolve(s->expr, errors);
             stmt_resolve(s->body, errors);
             stmt_resolve(s->else_body, errors);
             break;
-	    case STMT_FOR:
+        case STMT_FOR:
             expr_resolve(s->init_expr, errors);
             expr_resolve(s->expr, errors);
             expr_resolve(s->next_expr, errors);
             stmt_resolve(s->body, errors);
             break;
-	    case STMT_PRINT:
+        case STMT_PRINT:
             expr_resolve(s->expr, errors);
             break;
-	    case STMT_RETURN:
+        case STMT_RETURN:
             expr_resolve(s->expr, errors);
             break;
-	    case STMT_BLOCK:
+        case STMT_BLOCK:
             scope_enter();
             stmt_resolve(s->body, errors);
             scope_exit();
@@ -141,4 +142,53 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
     }
     
     stmt_typecheck(s->next, d, errors);
+}
+
+char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
+    char buffer[256];
+    char *target;
+    char *node;
+
+    if (s == NULL) return NULL;
+
+    node = (char *)malloc(10);
+    sprintf(node, "stmt_%04d", counter->stmt++);
+
+    if ((target = decl_2dot(s->decl, counter)) != NULL) {
+        printf("  %s:decl -> %s [color=5]\n", node, target);
+        free(target);
+    }
+    if ((target = expr_2dot(s->init_expr, counter)) != NULL) {
+        printf("  %s:init_expr -> %s [color=5]\n", node, target);
+        free(target);
+    }
+    if ((target = expr_2dot(s->expr, counter)) != NULL) {
+        printf("  %s:expr -> %s [color=5]\n", node, target);
+        free(target);
+    }
+    if ((target = expr_2dot(s->next_expr, counter)) != NULL) {
+        printf("  %s:next_expr -> %s [color=5]\n", node, target);
+        free(target);
+    }
+    if ((target = stmt_2dot(s->body, counter)) != NULL) {
+        printf("  %s:body -> %s [color=5]\n", node, target);
+        free(target);
+    }
+    if ((target = stmt_2dot(s->else_body, counter)) != NULL) {
+        printf("  %s:else_body -> %s [color=5]\n", node, target);
+        free(target);
+    }
+    if ((target = stmt_2dot(s->next, counter)) != NULL) {
+        printf("  %s:next -> %s [color=5]\n", node, target);
+        free(target);
+    }
+
+    sprintf(buffer,
+        "  %s [shape=record label=\"{%s | {<decl>decl|<init_expr>init_expr|<expr>expr|<next_expr>next_expr|<body>body|<else_body>else_body|<next>next}}\" color=5];\n",
+        node, STMT_LABEL[s->kind]
+
+    );
+    printf("%s", buffer);
+
+    return node;
 }
