@@ -36,3 +36,15 @@ char *symbol_2dot(struct symbol *s, struct dot_node_counter *counter) {
 
     return node;
 }
+
+/* This function returns a string which is a fragment of an
+instruction, representing the address computation needed
+for a given symbol */
+const char *symbol_codegen(struct symbol *s){
+    if (s->kind == SYMBOL_GLOBAL) return s->name;
+
+    int stackoffset = (s->which * 8 + 8) * -1;
+    char * pos = malloc(10);
+    sprintf(pos, "%d(%%rbp)", stackoffset);
+    return pos;
+}

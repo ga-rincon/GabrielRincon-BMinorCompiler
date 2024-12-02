@@ -3,7 +3,7 @@ CFLAGS = -Wall -g -O0
 # The top level rule indicates how to link everything together into bminor
 # Add a rule for each file that needs to be compiled.
 
-bminor: scanner.o decl.o expr.o hash_table.o helper.o main.o param_list.o parser.o print.o scope.o stmt.o symbol.o type.o
+bminor: scanner.o assemhelper.o decl.o expr.o hash_table.o helper.o main.o param_list.o parser.o print.o scope.o stmt.o symbol.o type.o
 	gcc $(CFLAGS) $^ -o bminor -lm
 
 # This pattern indicates that any .o file depends

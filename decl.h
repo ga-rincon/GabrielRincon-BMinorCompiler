@@ -18,10 +18,11 @@ struct decl {
 	struct decl *next;
 };
 
-struct decl * decl_create( char *name, struct type *type, struct expr *value, struct stmt *code, struct decl *next );
+struct decl * decl_create( char *, struct type *, struct expr *, struct stmt *, struct decl * );
 
-void decl_resolve(struct decl *d, unsigned int *);
-void decl_typecheck(struct decl *d, unsigned int *);
+void decl_resolve(struct decl *, unsigned int *);
+void decl_typecheck(struct decl *, unsigned int *);
+void decl_codegen(struct decl *);
 char *decl_2dot(struct decl *, struct dot_node_counter *);
 
 #endif

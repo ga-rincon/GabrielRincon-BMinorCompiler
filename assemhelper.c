@@ -1,0 +1,69 @@
+#include <stdbool.h>
+#include <stdarg.h>
+#include "assemhelper.h"
+
+char* name[7] = {"%%rbs", "%%r10", "%%r11", "%%r12", "%%r13", "%%r14", "%%r15"};
+bool inuse[7] = {false, false, false, false, false, false, false};
+int labelCounter = 0;
+char data_block[1024*1024];
+char inst_block[1024*1024];
+
+/* This function allocates a scratch register by marking it
+inuse and returning its index.*/
+int scratch_alloc(){
+    for(int x = 0; x < 7; x++){
+        if(inuse[x] == false){
+            inuse[x] = true;
+            return x;
+        }
+    }
+
+    printf("Code generation error: out of registers");
+    exit(1);
+}
+
+// This function frees a previously allocated scratch register.
+void scratch_free(int r){
+    if(r < 0 || r > 6){
+        printf("Dev ineptitude, trying to free non-scrath register");
+    }
+
+    inuse[r] = false;
+}
+
+/* This function returns the name of a scratch register given
+its index */
+const char *scratch_name(int r){
+    if(r < 0 || r > 6){
+        printf("Dev ineptitude, trying to refer to a non-scrath register");
+    }
+    return name[r];
+}
+
+// This function creates a new unique label
+int label_create(){
+    labelCounter ++;
+    return labelCounter;
+}
+
+// This function generates a string representation of a label
+const char *label_name(int label){
+    char* name = malloc(6); // Surely we don't need more than 1000 labels
+    sprintf(name , ".L%d", label);
+    return name;
+}
+
+void data_write(char * format, ...){
+    va_list args;
+    va_start(args, format);
+    //vsprintf(data_block + strlen(data_block), format, args);
+    vsprintf(inst_block + strlen(inst_block), format, args);
+    va_end(args);
+}
+
+void instruction_write(char * format, ...){
+    va_list args;
+    va_start(args, format);
+    vsprintf(inst_block + strlen(inst_block), format, args);
+    va_end(args);
+}

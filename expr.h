@@ -79,6 +79,9 @@ struct expr {
     const char * string_literal;
     char char_literal;
     struct symbol *symbol;
+
+    /* used for code generation*/
+    int reg;
 };
 
 struct expr * expr_create( expr_t , struct expr *, struct expr * );

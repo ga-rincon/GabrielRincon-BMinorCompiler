@@ -3,6 +3,7 @@
 #include "scope.h"
 #include "print.h"
 #include "helper.h"
+#include "assemhelper.h"
 
 extern struct scope * scope_top;
 
@@ -56,6 +57,7 @@ void decl_resolve(struct decl *d, unsigned int *errors){
             (*errors)++;
         } else {
             scope_bind(d->name, d->symbol);
+            decl_print_resolution(d);
         }
     } else {
         struct symbol *f = scope_lookup_current(d->name);
@@ -145,6 +147,68 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
     }
 
     decl_typecheck(d->next, errors);
+}
+
+void decl_codegen(struct decl *d) //WRONG
+{
+    if (!d)
+        return;
+    if (d->value)
+    {
+        struct type *t;
+        t = expr_codegen(d->value);
+        if (d->type->kind == TYPE_ARRAY)
+        {
+            if (t->kind != TYPE_ARRAY)
+            {
+                /*
+                printf("typecheck error: mismatch between assigned value ");
+                type_print(t);
+                printf(" (");
+                decl_print(d);
+                printf(") and initialization ");
+                type_print(d->symbol->type);
+                printf(" (");
+                printf(") \n");
+                */
+            }
+        }
+        else if (!type_equals(t, d->type))
+        {
+            /*
+            printf("typecheck error: mismatch between assigned value ");
+            type_print(t);
+            printf(" (");
+            decl_print(d);
+            printf(") and initialization ");
+            type_print(d->symbol->type);
+            printf(" (");
+            printf(") \n");
+            */
+        }
+    }
+    if (d->code)
+    {
+        if (d->symbol)
+        {
+            if (!type_equals(d->symbol->type->subtype, d->type->subtype))
+            {
+                /*
+                printf("typecheck error: Function return type  ");
+                type_print(d->type->subtype);
+                printf(" (");
+                decl_print(d);
+                printf(") should match protoype return type\n ");
+                type_print(d->symbol->type->subtype);
+                printf(" (");
+                printf(") \n");
+                */
+            }
+            
+        }
+        stmt_codegen(d->code);
+    }
+    decl_codegen(d->next);
 }
 
 char *decl_2dot(struct decl *d, struct dot_node_counter *counter) {

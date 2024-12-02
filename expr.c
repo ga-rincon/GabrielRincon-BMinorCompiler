@@ -3,6 +3,7 @@
 #include <string.h>
 #include "print.h"
 #include "helper.h"
+#include "assemhelper.h"
 
 struct expr *expr_create(expr_t kind,
                          struct expr *left,
@@ -194,7 +195,7 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
         }
         result = type_create(TYPE_BOOLEAN, 0, 0, 0);
         break;
-    case EXPR_ARRDEREF: // DO NOT KNOW
+    case EXPR_ARRDEREF:
         if (lt->kind == TYPE_ARRAY)
         {
             if (rt->kind != TYPE_INTEGER)
@@ -331,6 +332,304 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors)
     type_delete(lt);
     type_delete(rt);
     return result;
+}
+
+void expr_codegen(struct expr *e)
+{
+    if (!e)
+        return;
+    
+    int trueEntry;
+    int endEntry;
+    switch (e->kind)
+    {
+    // Leaf node: allocate register and load value.
+    case EXPR_NAME:
+        e->reg = scratch_alloc();
+
+        if(e->symbol->kind == SYMBOL_GLOBAL && e->symbol->type->kind == TYPE_STRING){
+            instruction_write("LEAQ %s, %s\n",
+               symbol_codegen(e->symbol),
+               scratch_name(e->reg));
+               break;
+        } else {
+            instruction_write("MOVQ %s, %s\n",
+                   symbol_codegen(e->symbol),
+                   scratch_name(e->reg));
+            break;
+        }
+    // Interior node: generate children, then add them.
+    case EXPR_ASSIGN: // TODO
+        expr_codegen(e->left);
+        instruction_write("MOVQ %s, %s\n",
+               scratch_name(e->left->reg),
+               symbol_codegen(e->right->symbol));
+        e->reg = e->left->reg;
+        break;
+    case EXPR_INTEGER_LITERAL:
+        e->reg = scratch_alloc();
+        instruction_write("MOVQ %d, %s\n",
+                e->integer_literal,
+                scratch_name(e->reg));
+        break;
+    case EXPR_STRING_LITERAL:
+        int label = label_create();
+        data_write(".data\n%s:\n\t.string\t%s\n.text\n", label_name(label), e->string_literal);
+        e->reg = scratch_alloc();
+        instruction_write("LEAQ %s, %s\n",
+                label_name(label),
+                scratch_name(e->reg));
+        break;
+    case EXPR_BOOLEAN_LITERAL:
+        e->reg = scratch_alloc();
+        instruction_write("MOVQ %d, %s\n",
+                e->integer_literal,
+                scratch_name(e->reg));
+        break;
+    case EXPR_CHAR_LITERAL:
+        e->reg = scratch_alloc();
+        instruction_write("MOVQ %s, %s\n",
+                e->char_literal,
+                scratch_name(e->reg));
+        break;
+    case EXPR_ADD:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("ADDQ %s, %s\n",
+               scratch_name(e->left->reg),
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_SUB:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("SUBQ %s, %s\n",
+               scratch_name(e->left->reg),
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_MUL:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("MOVQ %s, %%rax\n",
+               scratch_name(e->left->reg));
+        instruction_write("IMULQ %s\n",
+               scratch_name(e->right->reg));
+        instruction_write("MOVQ %%rax, %s\n",
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_DIV:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("MOVQ %s, %%rax\n",
+               scratch_name(e->left->reg));
+        instruction_write("CQO");
+        instruction_write("IDIVQ %s\n",
+               scratch_name(e->right->reg));
+        instruction_write("MOVQ %%rax, %s\n",
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_EXP:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("MOVQ %s, %%rdi\n",
+                scratch_name(e->left->reg));
+        instruction_write("MOVQ %s, %%rsi\n",
+                scratch_name(e->right->reg));
+        instruction_write("CALL integer_power\n");
+        e->reg = e->right->reg;
+        instruction_write("MOVQ %%rax, %s\n",
+                scratch_name(e->reg));
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_AND:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("ANDQ %s, %s\n",
+               scratch_name(e->left->reg),
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_OR:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("ORQ %s, %s\n",
+               scratch_name(e->left->reg),
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_NOT:
+        expr_codegen(e->left);
+        instruction_write("NOTQ %s\n",
+               scratch_name(e->left->reg));
+        e->reg = e->left->reg;
+        break;
+    case EXPR_EQ:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        trueEntry = label_create();
+        endEntry = label_create();
+        instruction_write("CMP %s, %s\n",       // Compare the two values
+                scratch_name(e->left->reg), 
+                scratch_name(e->right->reg));
+        instruction_write("JE %s\n",            // If they are equal, go to the true condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $0, %s\n",      // Assume false and jump to end
+                scratch_name(e->right->reg));
+        instruction_write("JMP %s\n", 
+                label_name(endEntry));
+        instruction_write("%s: \n",             // True condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $1, %s\n",
+                scratch_name(e->right->reg));
+        instruction_write("%s: \n",             // End condition
+                label_name(endEntry));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_NEQ:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        trueEntry = label_create();
+        endEntry = label_create();
+        instruction_write("CMP %s, %s\n",       // Compare the two values
+                scratch_name(e->left->reg), 
+                scratch_name(e->right->reg));
+        instruction_write("JNE %s\n",            // If they are equal, go to the true condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $0, %s\n",      // Assume false and jump to end
+                scratch_name(e->right->reg));
+        instruction_write("JMP %s\n", 
+                label_name(endEntry));
+        instruction_write("%s: \n",             // True condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $1, %s\n",
+                scratch_name(e->right->reg));
+        instruction_write("%s: \n",             // End condition
+                label_name(endEntry));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_LT:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        trueEntry = label_create();
+        endEntry = label_create();
+        instruction_write("CMP %s, %s\n",       // Compare the two values
+                scratch_name(e->left->reg), 
+                scratch_name(e->right->reg));
+        instruction_write("JL %s\n",            // If they are equal, go to the true condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $0, %s\n",      // Assume false and jump to end
+                scratch_name(e->right->reg));
+        instruction_write("JMP %s\n", 
+                label_name(endEntry));
+        instruction_write("%s: \n",             // True condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $1, %s\n",
+                scratch_name(e->right->reg));
+        instruction_write("%s: \n",             // End condition
+                label_name(endEntry));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_GT:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        trueEntry = label_create();
+        endEntry = label_create();
+        instruction_write("CMP %s, %s\n",       // Compare the two values
+                scratch_name(e->left->reg), 
+                scratch_name(e->right->reg));
+        instruction_write("JG %s\n",            // If they are equal, go to the true condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $0, %s\n",      // Assume false and jump to end
+                scratch_name(e->right->reg));
+        instruction_write("JMP %s\n", 
+                label_name(endEntry));
+        instruction_write("%s: \n",             // True condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $1, %s\n",
+                scratch_name(e->right->reg));
+        instruction_write("%s: \n",             // End condition
+                label_name(endEntry));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_LTE:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        trueEntry = label_create();
+        endEntry = label_create();
+        instruction_write("CMP %s, %s\n",       // Compare the two values
+                scratch_name(e->left->reg), 
+                scratch_name(e->right->reg));
+        instruction_write("JLE %s\n",            // If they are equal, go to the true condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $0, %s\n",      // Assume false and jump to end
+                scratch_name(e->right->reg));
+        instruction_write("JMP %s\n", 
+                label_name(endEntry));
+        instruction_write("%s: \n",             // True condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $1, %s\n",
+                scratch_name(e->right->reg));
+        instruction_write("%s: \n",             // End condition
+                label_name(endEntry));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_GTE:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        trueEntry = label_create();
+        endEntry = label_create();
+        instruction_write("CMP %s, %s\n",       // Compare the two values
+                scratch_name(e->left->reg), 
+                scratch_name(e->right->reg));
+        instruction_write("JGE %s\n",            // If they are equal, go to the true condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $0, %s\n",      // Assume false and jump to end
+                scratch_name(e->right->reg));
+        instruction_write("JMP %s\n", 
+                label_name(endEntry));
+        instruction_write("%s: \n",             // True condition
+                label_name(trueEntry));
+        instruction_write("MOVQ $1, %s\n",
+                scratch_name(e->right->reg));
+        instruction_write("%s: \n",             // End condition
+                label_name(endEntry));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_ARRDEREF:
+    case EXPR_SUBSCRIPT:
+    case EXPR_INCR:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("ADDQ $1, %s\n",
+               scratch_name(e->left->reg));
+        e->reg = e->left->reg;
+        break;
+    case EXPR_DECR:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("SUBQ $1, %s\n",
+               scratch_name(e->left->reg));
+        e->reg = e->left->reg;
+        break;
+    case EXPR_CALL:
+    case EXPR_ARG:
+    case EXPR_ARR:
+    }
 }
 
 char *expr_2dot(struct expr *e, struct dot_node_counter *counter) {

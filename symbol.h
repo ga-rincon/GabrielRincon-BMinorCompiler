@@ -26,4 +26,9 @@ static const char * const SYMBOL_LABEL[] = {
 struct symbol * symbol_create( symbol_t kind, struct type *type, char *name );
 char *symbol_2dot(struct symbol *, struct dot_node_counter *);
 
+/* This function returns a string which is a fragment of an
+instruction, representing the address computation needed
+for a given symbol */
+const char *symbol_codegen(struct symbol *);
+
 #endif

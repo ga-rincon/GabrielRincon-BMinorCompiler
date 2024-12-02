@@ -145,6 +145,9 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
     stmt_typecheck(s->next, d, errors);
 }
 
+void stmt_codegen( struct stmt *s) {
+}
+
 char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
     char buffer[256], fields[128];
     char *target, *node;
