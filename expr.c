@@ -78,7 +78,7 @@ char *expr_list_string(struct expr *e)
 {
     if (e && e->left != NULL)
     {
-        char snum[16]; // TODO: Improve
+        char snum[16]; 
         sprintf(snum, "%d", e->left->integer_literal);
         return strcat(snum, expr_list_string(e->right));
     }
@@ -341,6 +341,7 @@ void expr_codegen(struct expr *e)
     
     int trueEntry;
     int endEntry;
+    int temp;
     switch (e->kind)
     {
     // Leaf node: allocate register and load value.
@@ -359,9 +360,9 @@ void expr_codegen(struct expr *e)
             break;
         }
     // Interior node: generate children, then add them.
-    case EXPR_ASSIGN: // TODO
+    case EXPR_ASSIGN:
         expr_codegen(e->left);
-        instruction_write("MOVQ %s, %s\n",
+        printf("MOVQ %s, %s\n",
                scratch_name(e->left->reg),
                symbol_codegen(e->right->symbol));
         e->reg = e->left->reg;
@@ -431,6 +432,19 @@ void expr_codegen(struct expr *e)
         instruction_write("IDIVQ %s\n",
                scratch_name(e->right->reg));
         instruction_write("MOVQ %%rax, %s\n",
+               scratch_name(e->right->reg));
+        e->reg = e->right->reg;
+        scratch_free(e->left->reg);
+        break;
+    case EXPR_MOD:
+        expr_codegen(e->left);
+        expr_codegen(e->right);
+        instruction_write("MOVQ %s, %%rax\n",
+               scratch_name(e->left->reg));
+        instruction_write("CQO");
+        instruction_write("IDIVQ %s\n",
+               scratch_name(e->right->reg));
+        instruction_write("MOVQ %%rdx, %s\n",
                scratch_name(e->right->reg));
         e->reg = e->right->reg;
         scratch_free(e->left->reg);
@@ -611,24 +625,54 @@ void expr_codegen(struct expr *e)
         scratch_free(e->left->reg);
         break;
     case EXPR_ARRDEREF:
-    case EXPR_SUBSCRIPT:
+        expr_codegen(e->right);
+        e->reg = scratch_alloc();
+        instruction_write("LEAQ %s, %s\n",
+                symbol_codegen(e->left->symbol),
+                scratch_name(e->reg));
+        instruction_write("MOVQ %s, %%rax\n",
+                scratch_name(e->right->reg));
+        instruction_write("IMULQ $8\n");
+        instruction_write("ADDQ %%rax, %s\n",
+                scratch_name(e->reg));
+        scratch_free(e->right->reg);
+        break;
+    case EXPR_SUBSCRIPT: //TODO if time allows
+        break;
     case EXPR_INCR:
         expr_codegen(e->left);
-        expr_codegen(e->right);
         instruction_write("ADDQ $1, %s\n",
                scratch_name(e->left->reg));
         e->reg = e->left->reg;
         break;
     case EXPR_DECR:
         expr_codegen(e->left);
-        expr_codegen(e->right);
         instruction_write("SUBQ $1, %s\n",
                scratch_name(e->left->reg));
         e->reg = e->left->reg;
         break;
     case EXPR_CALL:
+        expr_codegen(e->right);
+        instruction_write("PUSHQ %%r10\nPUSHQ %%r11\n");
+        instruction_write("CALL %s", 
+                e->left->name);
+        instruction_write("POPQ %%r11\nPOPQ %%r10\n");
+        e->reg = scratch_alloc();
+        instruction_write("MOVQ %%rax, %s\n",
+                scratch_name(e->reg));
+        break;
     case EXPR_ARG:
+        expr_codegen(e->left);
+        temp = arg_alloc();
+        instruction_write("MOVQ %s, %s\n",
+                scratch_name(e->left->reg),
+                arg_name(temp));
+        scratch_free(e->left->reg);
+        expr_codegen(e->right);
+        arg_free();
+        break;
     case EXPR_ARR:
+        break;
     }
 }
 

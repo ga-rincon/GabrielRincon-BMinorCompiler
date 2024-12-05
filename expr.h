@@ -94,6 +94,7 @@ struct expr * expr_create_string_literal( const char * );
 
 void expr_resolve(struct expr *, unsigned int *);
 struct type *expr_typecheck(struct expr *, unsigned int *);
+void expr_codegen(struct expr *);
 
 char * expr_list_string(struct expr*);
 char *expr_2dot(struct expr *, struct dot_node_counter *);

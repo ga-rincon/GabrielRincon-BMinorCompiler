@@ -92,9 +92,6 @@ void unscape(char * yytext){
                 case 't':
                     *clairvoyance = '\t';
                     break;
-                case '%%':
-                    *clairvoyance = '%%';
-                    break;
                 default:
                     *clairvoyance = *curr;
             }

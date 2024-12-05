@@ -24,4 +24,8 @@ const char *label_name(int);
 void data_write(char * format, ...);
 void instruction_write(char * format, ...);
 
+int arg_alloc();
+void arg_free();
+const char *arg_name(int );
+
 #endif

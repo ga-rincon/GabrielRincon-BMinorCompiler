@@ -1,5 +1,6 @@
 #include <string.h>
 #include "decl.h"
+#include "expr.h"
 #include "scope.h"
 #include "print.h"
 #include "helper.h"
@@ -149,66 +150,79 @@ void decl_typecheck(struct decl *d, unsigned int *errors)
     decl_typecheck(d->next, errors);
 }
 
-void decl_codegen(struct decl *d) //WRONG
+void decl_codegen(struct decl *d) // WRONG
 {
     if (!d)
         return;
-    if (d->value)
+    switch (d->symbol->kind)
     {
-        struct type *t;
-        t = expr_codegen(d->value);
-        if (d->type->kind == TYPE_ARRAY)
+    case SYMBOL_LOCAL:
+        switch (d->type->kind)
         {
-            if (t->kind != TYPE_ARRAY)
+        case TYPE_STRING:
+            instruction_write(".data\n%s\n",
+                              label_name(d->value->reg));
+            instruction_write(".string \"%s\"\n",
+                              d->value->string_literal);
+            instruction_write(".text\nMOVQ $%s, %s\n",
+                              label_name(d->value->reg),
+                              symbol_codegen(d->symbol));
+            break;
+        default:
+            if (d->value)
             {
-                /*
-                printf("typecheck error: mismatch between assigned value ");
-                type_print(t);
-                printf(" (");
-                decl_print(d);
-                printf(") and initialization ");
-                type_print(d->symbol->type);
-                printf(" (");
-                printf(") \n");
-                */
+                expr_codegen(d->value);
+                instruction_write("MOVQ %s, %s\n",
+                                  scratch_name(d->value->reg),
+                                  symbol_codegen(d->symbol));
+                scratch_free(d->value->reg);
             }
+            break;
         }
-        else if (!type_equals(t, d->type))
+        break;
+    case SYMBOL_GLOBAL:
+        switch (d->type->kind)
         {
-            /*
-            printf("typecheck error: mismatch between assigned value ");
-            type_print(t);
-            printf(" (");
-            decl_print(d);
-            printf(") and initialization ");
-            type_print(d->symbol->type);
-            printf(" (");
-            printf(") \n");
-            */
+        case TYPE_STRING:
+            data_write(".data\n%s:\n\t.string\t%s\n.text\n", d->name, d->value->string_literal);
+            break;
+        case TYPE_ARRAY:
+            instruction_write(".global %s\n.data\n%s: \n",
+                                d->name, d->name);
+            struct expr * e = d->value;
+            if(e){
+                if(d->value->left->kind != TYPE_INTEGER) {
+                    printf("array not implemented");
+                    exit(1);
+                }
+                instruction_write(".quad ");
+                instruction_write("%d", e->left->integer_literal);
+                while(e->right){
+                    e = e->right;
+                    instruction_write(", %d", e->integer_literal);
+                }
+                instruction_write("\n");
+            }
+            instruction_write(".text\n");
+            break;
+        case TYPE_FUNCTION:
+            instruction_write(".global %s\n%s\n", d->name, d->name);
+            break;
+        default:
+            if(d->value){
+                instruction_write(".data\n%s: .quad ");
+                if(d->value->left->kind == TYPE_CHARACTER){
+                    instruction_write("%c",
+                                    d->value->left->char_literal);
+                } else {
+                    instruction_write("%d",
+                                    d->value->left->integer_literal);
+                }
+                instruction_write("\n.text\n");
+            }
+            break;
         }
     }
-    if (d->code)
-    {
-        if (d->symbol)
-        {
-            if (!type_equals(d->symbol->type->subtype, d->type->subtype))
-            {
-                /*
-                printf("typecheck error: Function return type  ");
-                type_print(d->type->subtype);
-                printf(" (");
-                decl_print(d);
-                printf(") should match protoype return type\n ");
-                type_print(d->symbol->type->subtype);
-                printf(" (");
-                printf(") \n");
-                */
-            }
-            
-        }
-        stmt_codegen(d->code);
-    }
-    decl_codegen(d->next);
 }
 
 char *decl_2dot(struct decl *d, struct dot_node_counter *counter) {

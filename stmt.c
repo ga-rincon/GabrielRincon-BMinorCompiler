@@ -5,6 +5,7 @@
 #include "scope.h"
 #include "print.h"
 #include "helper.h"
+#include "assemhelper.h"
 
 
 struct stmt * stmt_create( stmt_t kind, 
@@ -146,6 +147,91 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
 }
 
 void stmt_codegen( struct stmt *s) {
+    if(!s) return;
+    struct type *t;
+    int elsecase, exitcase, loopcase;
+    switch (s->kind)
+    {
+    case STMT_EXPR:
+        expr_codegen(s->expr);
+        scratch_free(s->expr->reg);
+        break;
+    case STMT_IF:
+        elsecase = label_create();
+        exitcase = label_create();
+        expr_codegen(s->expr);
+        instruction_write("CMP $1, %s\n",
+                            scratch_name(s->expr->reg));
+        instruction_write("JNE %s\n",
+                            label_name(exitcase));
+        scratch_free(s->expr->reg);
+        stmt_codegen(s->body);
+        instruction_write("%s: \n",
+                            label_name(exitcase));
+        break;
+    case STMT_IF_ELSE:
+        elsecase = label_create();
+        exitcase = label_create();
+        expr_codegen(s->expr);
+        instruction_write("CMP $1, %s\n",
+                            scratch_name(s->expr->reg));
+        instruction_write("JNE %s\n",
+                            label_name(elsecase));
+        scratch_free(s->expr->reg);
+        
+        stmt_codegen(s->body);
+        instruction_write("JMP %s\n",
+                            label_name(exitcase));
+        
+        instruction_write("%s: \n",
+                            label_name(elsecase));
+        stmt_codegen(s->else_body);
+        instruction_write("%s: \n",
+                            label_name(exitcase));
+        break;
+    case STMT_DECL:
+        decl_codegen(s->decl);
+        break;
+    case STMT_FOR:
+        loopcase = label_create();
+        exitcase = label_create();
+        expr_codegen(s->init_expr);
+        scratch_free(s->init_expr->reg);
+
+        instruction_write("%s: \n",
+                            label_name(loopcase));
+        expr_codegen(s->expr);
+        instruction_write("CMP $1, %s\n",
+                            scratch_name(s->expr->reg));
+        instruction_write("JNE $1, %s\n",
+                            label_name(exitcase));
+
+        stmt_codegen(s->body);
+        expr_codegen(s->next_expr);
+        instruction_write("JMP %s\n",
+                            label_name(loopcase));
+        instruction_write("%s: \n",
+                            label_name(exitcase));
+        break;
+    case STMT_PRINT: //TODO implement
+        break;
+    case STMT_RETURN:
+        expr_codegen(s->expr);
+        if(s->expr->kind != TYPE_STRING){
+            //instruction_write("MOVQ %s, %%rax\n",
+            //                    INVALIDFUNTION());  // TODO: GET THE LABEL FOR STRINGS
+        } else {
+            instruction_write("MOVQ %s, %%rax\n",
+                                scratch_name(s->expr->reg));
+        }
+
+        instruction_write("POPQ %%r15\nPOPQ %%r14\nPOPQ %%r13\nPOPQ %%r12\nPOPQ %%rbx\nMOVQ %%rbp, %%rsp\nPOPQ %%rbp\nRET\n");
+
+        scratch_free(s->expr->reg);
+    case STMT_BLOCK:
+        stmt_codegen(s->body);
+        break;
+    }
 }
 
 char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {

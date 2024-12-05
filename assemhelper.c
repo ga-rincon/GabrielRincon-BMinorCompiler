@@ -4,6 +4,8 @@
 
 char* name[7] = {"%%rbs", "%%r10", "%%r11", "%%r12", "%%r13", "%%r14", "%%r15"};
 bool inuse[7] = {false, false, false, false, false, false, false};
+char* argreg[6] = {"%%rdi", "%%rsi", "%%rdx", "%%rcx", "%%r8", "%%r9"};
+int argcursor = 0;
 int labelCounter = 0;
 char data_block[1024*1024];
 char inst_block[1024*1024];
@@ -66,4 +68,26 @@ void instruction_write(char * format, ...){
     va_start(args, format);
     vsprintf(inst_block + strlen(inst_block), format, args);
     va_end(args);
+}
+
+int arg_alloc(){
+    if(argcursor > 5){
+        printf("Too many arguments");
+        exit(1);
+    }
+
+    int temp = argcursor;
+    argcursor ++;
+    return temp;
+}
+
+void arg_free(){
+    argcursor = 0;
+}
+
+const char *arg_name(int r){
+    if(r < 0 || r > 5){
+        printf("Dev ineptitude, trying to refer to a non-scrath register");
+    }
+    return argreg[r];
 }
