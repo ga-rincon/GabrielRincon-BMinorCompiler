@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include "token.h"
 
 // Method to convert token enum to String representation
@@ -140,10 +141,10 @@
 //             break;
 //         case(TOKEN_VOID):
 //             return("TOKEN_VOID");
-//             break; 
+//             break;
 //         case(TOKEN_INT):
 //             return("TOKEN_INT");
-//             break;  
+//             break;
 //         case (YYEMPTY):
 //             return("YYEMPTY");
 //             break;

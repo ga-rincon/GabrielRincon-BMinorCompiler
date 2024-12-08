@@ -2,8 +2,9 @@
 #define EXPR_H
 
 #include <stdlib.h>
-#include "symbol.h"
+
 #include "helper.h"
+#include "symbol.h"
 
 typedef enum {
     EXPR_ADD,
@@ -36,7 +37,7 @@ typedef enum {
     EXPR_ARRDEREF
 } expr_t;
 
-static const char * const EXPR_LABEL[] = {
+static const char *const EXPR_LABEL[] = {
     [EXPR_ADD] = "EXPR_ADD",
     [EXPR_SUB] = "EXPR_SUB",
     [EXPR_MUL] = "EXPR_MUL",
@@ -64,8 +65,7 @@ static const char * const EXPR_LABEL[] = {
     [EXPR_INCR] = "EXPR_INCR",
     [EXPR_DECR] = "EXPR_DECR",
     [EXPR_ARR] = "EXPR_ARR",
-    [EXPR_ARRDEREF] = "EXPR_ARRDEREF"
-};
+    [EXPR_ARRDEREF] = "EXPR_ARRDEREF"};
 
 struct expr {
     /* used by all kinds of exprs */
@@ -76,7 +76,7 @@ struct expr {
     /* used by various leaf exprs */
     const char *name;
     int integer_literal;
-    const char * string_literal;
+    const char *string_literal;
     unsigned int char_literal;
     struct symbol *symbol;
 
@@ -84,19 +84,19 @@ struct expr {
     int reg;
 };
 
-struct expr * expr_create( expr_t , struct expr *, struct expr * );
+struct expr *expr_create(expr_t, struct expr *, struct expr *);
 
-struct expr * expr_create_name( const char * );
-struct expr * expr_create_integer_literal( int  );
-struct expr * expr_create_boolean_literal( int  );
-struct expr * expr_create_char_literal( unsigned int  );
-struct expr * expr_create_string_literal( const char * );
+struct expr *expr_create_name(const char *);
+struct expr *expr_create_integer_literal(int);
+struct expr *expr_create_boolean_literal(int);
+struct expr *expr_create_char_literal(unsigned int);
+struct expr *expr_create_string_literal(const char *);
 
 void expr_resolve(struct expr *, unsigned int *);
 struct type *expr_typecheck(struct expr *, unsigned int *);
 void expr_codegen(struct expr *);
 
-char * expr_list_string(struct expr*);
+char *expr_list_string(struct expr *);
 char *expr_2dot(struct expr *, struct dot_node_counter *);
 
 #endif
