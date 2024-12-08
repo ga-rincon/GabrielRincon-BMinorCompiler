@@ -1,5 +1,7 @@
 #include "scope.h"
 
+extern int localcounter;
+
 struct scope * scope_top = NULL;
 
 void scope_enter(){
@@ -36,6 +38,9 @@ void scope_bind(const char *name, struct symbol *sym){
 
     hash_table_insert(scope_top->table, name, sym);
     scope_top->pos++;
+
+    localcounter = sym->which;
+
     return;
 }
 

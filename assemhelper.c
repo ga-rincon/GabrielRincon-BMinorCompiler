@@ -2,11 +2,12 @@
 #include <stdarg.h>
 #include "assemhelper.h"
 
-char* name[7] = {"%%rbs", "%%r10", "%%r11", "%%r12", "%%r13", "%%r14", "%%r15"};
+char* name[7] = {"%rbx", "%r10", "%r11", "%r12", "%r13", "%r14", "%r15"};
 bool inuse[7] = {false, false, false, false, false, false, false};
-char* argreg[6] = {"%%rdi", "%%rsi", "%%rdx", "%%rcx", "%%r8", "%%r9"};
+char* argreg[6] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"};
 int argcursor = 0;
 int labelCounter = 0;
+int dataCounter = 0;
 char data_block[1024*1024];
 char inst_block[1024*1024];
 
@@ -20,14 +21,14 @@ int scratch_alloc(){
         }
     }
 
-    printf("Code generation error: out of registers");
+    printf("Code generation error: out of registers\n");
     exit(1);
 }
 
 // This function frees a previously allocated scratch register.
 void scratch_free(int r){
     if(r < 0 || r > 6){
-        printf("Dev ineptitude, trying to free non-scrath register");
+        printf("Dev ineptitude, trying to free non-scrath register\n");
     }
 
     inuse[r] = false;
@@ -37,7 +38,7 @@ void scratch_free(int r){
 its index */
 const char *scratch_name(int r){
     if(r < 0 || r > 6){
-        printf("Dev ineptitude, trying to refer to a non-scrath register");
+        printf("Dev ineptitude, trying to refer to a non-scrath register\n");
     }
     return name[r];
 }
@@ -52,6 +53,19 @@ int label_create(){
 const char *label_name(int label){
     char* name = malloc(6); // Surely we don't need more than 1000 labels
     sprintf(name , ".L%d", label);
+    return name;
+}
+
+// This function creates a new unique label
+int data_create(){
+    dataCounter ++;
+    return dataCounter;
+}
+
+// This function generates a string representation of a label
+const char *data_name(int data){
+    char* name = malloc(6); // Surely we don't need more than 1000 labels
+    sprintf(name , "D%d", data);
     return name;
 }
 
@@ -72,7 +86,7 @@ void instruction_write(char * format, ...){
 
 int arg_alloc(){
     if(argcursor > 5){
-        printf("Too many arguments");
+        printf("Too many arguments\n");
         exit(1);
     }
 
@@ -87,7 +101,7 @@ void arg_free(){
 
 const char *arg_name(int r){
     if(r < 0 || r > 5){
-        printf("Dev ineptitude, trying to refer to a non-scrath register");
+        printf("Dev ineptitude, trying to refer to a non-scrath register\n");
     }
     return argreg[r];
 }

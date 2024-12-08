@@ -242,7 +242,7 @@ struct decl* ast = NULL;
     string :    TOKEN_STRING    {$$ = expr_create_string_literal(strdup(yytext));}
     ;
 
-    char :      TOKEN_CHAR      {$$ = expr_create_char_literal(strdup(yytext)[0]);}
+    char :      TOKEN_CHAR      {$$ = expr_create_char_literal(atoi(yytext));}
     ;
 
     //Don't group these two, you messed it up last time

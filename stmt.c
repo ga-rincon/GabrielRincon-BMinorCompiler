@@ -7,6 +7,7 @@
 #include "helper.h"
 #include "assemhelper.h"
 
+void stmt_print_stmt_type(struct type *);
 
 struct stmt * stmt_create( stmt_t kind, 
                     struct decl *decl, 
@@ -76,6 +77,7 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
 {
     if(!s) return;
     struct type *t;
+    struct type *retype;
     switch (s->kind)
     {
     case STMT_EXPR:
@@ -125,7 +127,7 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
         type_delete(t);
         break;
     case STMT_RETURN:
-        struct type *retype = expr_typecheck(s->expr, errors);
+        retype = expr_typecheck(s->expr, errors);
         if (retype == NULL)
             retype = type_create(TYPE_VOID, NULL, NULL, NULL);
         if (!type_equals(retype, d->symbol->type->subtype))
@@ -148,8 +150,9 @@ void stmt_typecheck( struct stmt *s, struct decl *d, unsigned int *errors )
 
 void stmt_codegen( struct stmt *s) {
     if(!s) return;
-    struct type *t;
     int elsecase, exitcase, loopcase;
+    struct expr * e;
+
     switch (s->kind)
     {
     case STMT_EXPR:
@@ -157,30 +160,18 @@ void stmt_codegen( struct stmt *s) {
         scratch_free(s->expr->reg);
         break;
     case STMT_IF:
-        elsecase = label_create();
-        exitcase = label_create();
-        expr_codegen(s->expr);
-        instruction_write("CMP $1, %s\n",
-                            scratch_name(s->expr->reg));
-        instruction_write("JNE %s\n",
-                            label_name(exitcase));
-        scratch_free(s->expr->reg);
-        stmt_codegen(s->body);
-        instruction_write("%s: \n",
-                            label_name(exitcase));
-        break;
     case STMT_IF_ELSE:
         elsecase = label_create();
         exitcase = label_create();
         expr_codegen(s->expr);
-        instruction_write("CMP $1, %s\n",
+        instruction_write("  CMP $1, %s\n",
                             scratch_name(s->expr->reg));
-        instruction_write("JNE %s\n",
+        instruction_write("  JNE %s\n",
                             label_name(elsecase));
         scratch_free(s->expr->reg);
         
         stmt_codegen(s->body);
-        instruction_write("JMP %s\n",
+        instruction_write("  JMP %s\n",
                             label_name(exitcase));
         
         instruction_write("%s: \n",
@@ -195,43 +186,64 @@ void stmt_codegen( struct stmt *s) {
     case STMT_FOR:
         loopcase = label_create();
         exitcase = label_create();
-        expr_codegen(s->init_expr);
-        scratch_free(s->init_expr->reg);
+        if (s->init_expr)
+        {
+            expr_codegen(s->init_expr);
+            scratch_free(s->init_expr->reg);
+        }
 
         instruction_write("%s: \n",
                             label_name(loopcase));
         expr_codegen(s->expr);
-        instruction_write("CMP $1, %s\n",
+        instruction_write("  CMP $1, %s\n",
                             scratch_name(s->expr->reg));
-        instruction_write("JNE $1, %s\n",
+        instruction_write("  JNE %s\n",
                             label_name(exitcase));
 
         stmt_codegen(s->body);
         expr_codegen(s->next_expr);
-        instruction_write("JMP %s\n",
+        instruction_write("  JMP %s\n",
                             label_name(loopcase));
         instruction_write("%s: \n",
                             label_name(exitcase));
         break;
     case STMT_PRINT: //TODO implement
+        e = s->expr;
+        while(e){
+            expr_codegen(e->left);
+            if (e->left->kind == EXPR_NAME){
+                if(e->left->symbol->kind == SYMBOL_GLOBAL && e->left->symbol->type->kind == TYPE_STRING){
+                    instruction_write("  MOVQ $%s, %%rdi\n",
+                                        symbol_codegen(e->left->symbol));
+                    instruction_write("  CALL print_string\n");
+                } else {
+                    instruction_write("  MOVQ %s, %%rdi\n",
+                                        scratch_name(e->left->reg));
+                    stmt_print_stmt_type(e->left->symbol->type);
+                } 
+            } else if (e->left->kind == EXPR_STRING_LITERAL){
+                instruction_write("  MOVQ %s, %%rdi\n",
+                                    scratch_name(e->left->reg));
+                stmt_print_stmt_expr(e->left);
+            } else {
+                instruction_write("  MOVQ %s, %%rdi\n",
+                                    scratch_name(e->left->reg));
+                stmt_print_stmt_expr(e->left);
+            }
+            scratch_free(e->left->reg);
+            e = e->right;
+        }
         break;
     case STMT_RETURN:
         expr_codegen(s->expr);
-        if(s->expr->kind != TYPE_STRING){
-            //instruction_write("MOVQ %s, %%rax\n",
-            //                    INVALIDFUNTION());  // TODO: GET THE LABEL FOR STRINGS
-        } else {
-            instruction_write("MOVQ %s, %%rax\n",
-                                scratch_name(s->expr->reg));
-        }
-
-        instruction_write("POPQ %%r15\nPOPQ %%r14\nPOPQ %%r13\nPOPQ %%r12\nPOPQ %%rbx\nMOVQ %%rbp, %%rsp\nPOPQ %%rbp\nRET\n");
-
+        instruction_write("  MOVQ %s, %%rax\n",
+                          scratch_name(s->expr->reg));
         scratch_free(s->expr->reg);
     case STMT_BLOCK:
         stmt_codegen(s->body);
         break;
     }
+    stmt_codegen(s->next);
 }
 
 char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
@@ -288,4 +300,77 @@ char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
     printf("%s", buffer);
 
     return node;
+}
+
+void stmt_print_stmt_type(struct type *t)
+{
+    switch (t->kind)
+    {
+    case TYPE_BOOLEAN:
+        instruction_write("  CALL print_boolean\n");
+        break;
+    case TYPE_CHARACTER:
+        instruction_write("  CALL print_character\n");
+        break;
+    case TYPE_INTEGER:
+        instruction_write("  CALL print_integer\n");
+        break;
+    case TYPE_STRING:
+        instruction_write("  CALL print_string\n");
+        break;
+    case TYPE_ARRAY:
+    case TYPE_FUNCTION:
+        stmt_print_stmt_type(t->subtype);
+    default:
+        break;
+    }
+}
+
+void stmt_print_stmt_expr(struct expr *e){
+    switch(e->kind){
+    case EXPR_ADD:
+    case EXPR_SUB:
+    case EXPR_MUL:
+    case EXPR_DIV:
+    case EXPR_EXP:
+    case EXPR_MOD:
+    case EXPR_INCR:
+    case EXPR_DECR:
+    case EXPR_INTEGER_LITERAL:
+        instruction_write("  CALL print_integer\n");
+        break;
+    case EXPR_BOOLEAN_LITERAL:
+    case EXPR_AND:
+    case EXPR_OR:
+    case EXPR_NOT:
+    case EXPR_LT:
+    case EXPR_GT:
+    case EXPR_LTE:
+    case EXPR_GTE:
+    case EXPR_EQ:
+    case EXPR_NEQ:
+        instruction_write("  CALL print_boolean\n");
+        break;
+    case EXPR_CHAR_LITERAL:
+        instruction_write("  CALL print_character\n");
+        break;
+    case EXPR_STRING_LITERAL:
+        instruction_write("  CALL print_string\n");
+        break;
+    case EXPR_NAME:
+        stmt_print_stmt_type(e->symbol->type);
+        break;
+    case EXPR_ASSIGN:
+    case EXPR_CALL:
+        stmt_print_stmt_expr(e->left);
+        break;
+    case EXPR_ARG:
+        break; // Invalid?
+    case EXPR_SUBSCRIPT:
+        break; // Because there is no test case
+    case EXPR_ARR:
+        break; // Because there is no test case
+    case EXPR_ARRDEREF:
+        break; // Because there is no test case
+    }
 }

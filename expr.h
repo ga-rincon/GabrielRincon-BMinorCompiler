@@ -77,7 +77,7 @@ struct expr {
     const char *name;
     int integer_literal;
     const char * string_literal;
-    char char_literal;
+    unsigned int char_literal;
     struct symbol *symbol;
 
     /* used for code generation*/
@@ -89,7 +89,7 @@ struct expr * expr_create( expr_t , struct expr *, struct expr * );
 struct expr * expr_create_name( const char * );
 struct expr * expr_create_integer_literal( int  );
 struct expr * expr_create_boolean_literal( int  );
-struct expr * expr_create_char_literal( char  );
+struct expr * expr_create_char_literal( unsigned int  );
 struct expr * expr_create_string_literal( const char * );
 
 void expr_resolve(struct expr *, unsigned int *);

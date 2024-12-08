@@ -1,10 +1,24 @@
 # Cool-Compiler
 
-Gabriel Rincon (218624734),
+Gabriel Rincon (218624734)
 
+
+## Compile the bminor files and execute the resulting code:
 ```bash
+find tests/codegen/ -name good\*.bminor | sort -V | while read s; do
+make bcc $s || break
+echo Running: ${s/.bminor/.bin}
+./${s/.bminor/.bin}
+echo -e "\n"Return code: $?
+done
+```
 
-# To generate all the dot diagrams:
+## DOT Diagrams
+
+These turned out to be very useful to investigate issues with the code.
+
+To generate all the dot diagrams:
+```bash
 PALETTES=(
    "accent6" "brbg6"     "bupu6"   "gnbu6"
    "orrd6"   "paired6"   "piyg6"   "prgn6"
@@ -20,14 +34,17 @@ find . -name \*.bminor | sort -V | while read f; do
         CUR_PALETTE=0
     fi
 done
+```
 
-# To generate an svg file per dot diagram:
+To generate an svg file per dot diagram:
+```bash
 find . -name \*.dot | sort -V | while read f; do
     test $(wc -l $f | awk '{print $1}') -gt 6 || continue; 
     dot -Tsvg -O ${f/.bminor/.dot}
 done
-
-# To generate a pdf with all the diagrams in one file:
+```
+To generate an svg file per dot diagram:
+```bash
 find . -name \*.dot | sort -V | while read f; do
     test $(wc -l $f | awk '{print $1}') -gt 6 || continue; 
     dot -Tpdf -O ${f/.bminor/.dot}

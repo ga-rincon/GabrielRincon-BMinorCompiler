@@ -5,8 +5,10 @@
 #include "print.h"
 #include "helper.h"
 #include "assemhelper.h"
+#include "type.h"
 
 extern struct scope * scope_top;
+int localcounter;
 
 struct decl * decl_create ( char *name ,
                     struct  type *type,
@@ -19,6 +21,7 @@ struct decl * decl_create ( char *name ,
     d->value = value;
     d->code = code;
     d->next = next;
+    d->localvars = 0;
     return d;
 }
 
@@ -82,10 +85,12 @@ void decl_resolve(struct decl *d, unsigned int *errors){
             decl_print_resolution(d);
         }
 
+        localcounter = 0;
         scope_enter();
         param_list_resolve(d->type->params, errors);
         stmt_resolve(d->code, errors);
         scope_exit();
+        d->localvars = localcounter;
     }
     decl_resolve(d->next, errors);
 }
@@ -160,19 +165,19 @@ void decl_codegen(struct decl *d) // WRONG
         switch (d->type->kind)
         {
         case TYPE_STRING:
-            instruction_write(".data\n%s\n",
-                              label_name(d->value->reg));
+            instruction_write(".data\n%s: \n",
+                              data_name(d->value->reg));
             instruction_write(".string \"%s\"\n",
                               d->value->string_literal);
             instruction_write(".text\nMOVQ $%s, %s\n",
-                              label_name(d->value->reg),
+                              data_name(d->value->reg),
                               symbol_codegen(d->symbol));
             break;
         default:
             if (d->value)
             {
                 expr_codegen(d->value);
-                instruction_write("MOVQ %s, %s\n",
+                instruction_write("  MOVQ %s, %s\n",
                                   scratch_name(d->value->reg),
                                   symbol_codegen(d->symbol));
                 scratch_free(d->value->reg);
@@ -184,14 +189,17 @@ void decl_codegen(struct decl *d) // WRONG
         switch (d->type->kind)
         {
         case TYPE_STRING:
-            data_write(".data\n%s:\n\t.string\t%s\n.text\n", d->name, d->value->string_literal);
+            data_write(".data\n%s:\n\t.string\t\"%s\"\n.text\n", d->name, d->value->string_literal);
+            break;
+        case TYPE_CHARACTER:
+            data_write(".data\n%s:\n\t.byte\t%u\n.text\n", d->name, d->value->char_literal);
             break;
         case TYPE_ARRAY:
             instruction_write(".global %s\n.data\n%s: \n",
                                 d->name, d->name);
             struct expr * e = d->value;
             if(e){
-                if(d->value->left->kind != TYPE_INTEGER) {
+                if(d->type->subtype->kind != TYPE_INTEGER) {
                     printf("array not implemented");
                     exit(1);
                 }
@@ -206,23 +214,42 @@ void decl_codegen(struct decl *d) // WRONG
             instruction_write(".text\n");
             break;
         case TYPE_FUNCTION:
-            instruction_write(".global %s\n%s\n", d->name, d->name);
+            instruction_write(".global %s\n%s: \n", d->name, d->name);
+            instruction_write("  PUSHQ %%rbp\n");
+            instruction_write("  MOVQ %%rsp, %%rbp\n");
+            param_list_codegen(d->type->params);
+            instruction_write("  SUBQ $%d, %%rsp\n", (d->localvars + 1) * 8);
+            instruction_write("  PUSHQ %%rbx\n");
+            instruction_write("  PUSHQ %%r12\n");
+            instruction_write("  PUSHQ %%r13\n");
+            instruction_write("  PUSHQ %%r14\n");
+            instruction_write("  PUSHQ %%r15\n");
+            stmt_codegen(d->code);
+            instruction_write("  POPQ %%r15\n");
+            instruction_write("  POPQ %%r14\n");
+            instruction_write("  POPQ %%r13\n");
+            instruction_write("  POPQ %%r12\n");
+            instruction_write("  POPQ %%rbx\n");
+            instruction_write("  MOVQ %%rbp, %%rsp\n");
+            instruction_write("  POPQ %%rbp\n");
+            instruction_write("  RET\n");
+            instruction_write(".text\n");
             break;
         default:
             if(d->value){
-                instruction_write(".data\n%s: .quad ");
-                if(d->value->left->kind == TYPE_CHARACTER){
-                    instruction_write("%c",
-                                    d->value->left->char_literal);
+                if(d->type->kind == TYPE_CHARACTER){
+                    instruction_write(".data\n%s: .quad %c", d->name, d->value->char_literal);
                 } else {
-                    instruction_write("%d",
-                                    d->value->left->integer_literal);
+                    instruction_write(".data\n%s: .quad %d", d->name, d->value->integer_literal);
                 }
                 instruction_write("\n.text\n");
             }
             break;
         }
+        default:
+            break;
     }
+    decl_codegen(d->next);
 }
 
 char *decl_2dot(struct decl *d, struct dot_node_counter *counter) {

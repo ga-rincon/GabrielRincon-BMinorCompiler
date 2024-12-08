@@ -1,4 +1,6 @@
 *.o
+*.s
+*.bin
 bminor
 scanner.c
 *.out

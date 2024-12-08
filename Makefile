@@ -1,4 +1,4 @@
-FLAGS = -Wall -g -O0 -no-pie -m64
+CFLAGS = -Wall -g -O0 -no-pie -m64 -Werror -Wpedantic
 ASM=nasm
 CC = gcc
 
@@ -6,7 +6,6 @@ CC = gcc
 ifeq (bcc,$(firstword $(MAKECMDGOALS)))
   # use the rest as arguments for "bcc"
   BCC_ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
-  # ...and turn them into do-nothing targets
   $(eval $(BCC_ARGS):;@:)
 endif
 
@@ -38,10 +37,9 @@ bcc: library.o bminor
 ifeq (,$(wildcard $(BCC_ARGS)))
 	$(error ERROR: File $(BCC_ARGS) not found)
 endif
-	./bminor -codegen "$(BCC_ARGS)" > "$(BCC_ARGS:.bminor=.s)"
-	$(ASM) -f elf64 "$(BCC_ARGS:.bminor=.s)"
-	$(CC) $(CFLAGS) -lc library.o $(BCC_ARGS:.bminor=.o) -o $(BCC_ARGS:.bminor=.bin)
-	$(BCC_ARGS:.bminor=.bin)
+	./bminor -codegen "$(BCC_ARGS)" "$(BCC_ARGS:.bminor=.s)"
+	$(CC) $(CFLAGS) -c "$(BCC_ARGS:.bminor=.s)" -o "$(BCC_ARGS:.bminor=.o)"
+	$(CC) $(CFLAGS) -z execstack -lc library.o $(BCC_ARGS:.bminor=.o) -o $(BCC_ARGS:.bminor=.bin)
 
 .PHONY: clean
 clean:

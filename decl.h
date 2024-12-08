@@ -16,6 +16,7 @@ struct decl {
 	struct stmt *code;
 	struct symbol *symbol;
 	struct decl *next;
+	int localvars;
 };
 
 struct decl * decl_create( char *, struct type *, struct expr *, struct stmt *, struct decl * );

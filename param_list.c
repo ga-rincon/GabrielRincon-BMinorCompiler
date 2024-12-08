@@ -3,6 +3,7 @@
 #include "scope.h"
 #include "expr.h"
 #include "helper.h"
+#include "assemhelper.h"
 
 extern struct scope * scope_top;
 
@@ -108,6 +109,17 @@ bool param_list_call_cmp(struct expr *p, struct param_list *q)
             return false;
         }
     }
+}
+
+void param_list_codegen(struct param_list * p){
+    if (!p){
+        return;
+    }
+
+    int arg = arg_alloc();
+    instruction_write("  PUSHQ %s\n",
+                    arg_name(arg));
+    p  = p->next;
 }
 
 char *param_list_2dot(struct param_list *p, struct dot_node_counter *counter) {

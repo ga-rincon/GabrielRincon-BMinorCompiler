@@ -21,6 +21,9 @@ int label_create();
 // This function generates a string representation of a label
 const char *label_name(int);
 
+int data_create();
+const char *data_name(int);
+
 void data_write(char * format, ...);
 void instruction_write(char * format, ...);
 

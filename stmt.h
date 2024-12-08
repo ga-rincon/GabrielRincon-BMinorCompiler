@@ -45,4 +45,7 @@ void stmt_typecheck( struct stmt *, struct decl *, unsigned int *);
 void stmt_codegen( struct stmt *);
 char *stmt_2dot(struct stmt *, struct dot_node_counter *);
 
+void stmt_print_stmt_expr(struct expr *);
+void stmt_print_stmt_type(struct type *);
+
 #endif

@@ -24,18 +24,18 @@ void parse(const char *);
 void resolve(const char *);
 void typecheck(const char *);
 void ast2dot(const char *);
-void codegen(const char *);
+void codegen(const char *, const char *);
 
 int main(int argc, char *argv[])
 {
-    if (argc < 3)
+    if (argc < 3 || (strcmp(argv[1], "-codegen") == 0 && argc != 4))
     {
         fprintf(stderr, "Usage: %s -scan sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -parse sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -ast2dot sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -resolve sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -typecheck sourcefile.bminor\n", argv[0]);
-        fprintf(stderr, "       %s -codegen sourcefile.bminor\n", argv[0]);
+        fprintf(stderr, "       %s -codegen sourcefile.bminor sourcefile.s\n", argv[0]);
         exit(1);
     }
 
@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
     } else if (strcmp(option, "-typecheck") == 0) {
         typecheck(filename);
     } else if (strcmp(option, "-codegen") == 0) {
-        codegen(filename);
+        codegen(filename, argv[3]);
     } else {
         fprintf(stderr, "Unknown option: %s\n", option);
         exit(1);
@@ -114,14 +114,20 @@ void typecheck(const char *filename)
     }
 }
 
-void codegen(const char *filename)
+void codegen(const char *filename, const char *outfn)
 {
     typecheck(filename);
-    memset(data_block, 0, 1024 * 1024);
-    memset(inst_block, 0, 1024 * 1024);
+    memset(data_block, 0, 1);
+    memset(inst_block, 0, 1);
     decl_codegen(ast);
-    fprintf(stdout, "; Data block\n\n%s\n", data_block);
-    fprintf(stdout, "; Instructions block\n\n%s\n", inst_block);
+    FILE *output = fopen(outfn,"w");
+    // Initially was going to print all data blocks in one go and then the instructions
+    // To make local string easier to handle, this was scrapped
+    // This is a relic of that in case I decide that this is worth pursuing once again
+    // fprintf(output, " ; Data block\n\n%s\n", data_block);
+    // fprintf(output, " ; Instructions block\n\n");
+    fprintf(output, "%s\n", inst_block);
+    fclose(output);
 }
 
 void ast2dot(const char *filename) {

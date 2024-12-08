@@ -3,6 +3,7 @@
 #include "helper.h"
 
 void unscape(char * yytext);
+void toASCII(char * yytext);
 %}
 
 %option nounput
@@ -64,13 +65,14 @@ false                                           { return TOKEN_FALSE; }
 
 (_|{LETTER})({LETTER}|{DIGIT}|_)*               { return TOKEN_IDENT; }
 {DIGIT}+                                        { return TOKEN_INT; }
-\'([^'\\\n]|\\[^\n\s])\'                        { unscape(yytext); return TOKEN_CHAR; }
+\'([^'\\\n]|\\[^\n\s])\'                        { toASCII(yytext); return TOKEN_CHAR; }
 \"([^"\\\n]|\\[^\n\s]){0,256}\"                 { unscape(yytext); return TOKEN_STRING; }
 .                                               { return TOKEN_ERROR; }
 %%
 int yywrap() { return 1; }
 
 void unscape(char * yytext){
+    
     char * curr = yytext;
     char * clairvoyance = yytext;
 
@@ -86,12 +88,13 @@ void unscape(char * yytext){
                 case '\\':
                     *clairvoyance = '\\';
                     break;
-                case 'n':
+                // TODO
+                /*case 'n':
                     *clairvoyance = '\n';
                     break;
                 case 't':
                     *clairvoyance = '\t';
-                    break;
+                    break;*/
                 default:
                     *clairvoyance = *curr;
             }
@@ -104,5 +107,8 @@ void unscape(char * yytext){
 
     clairvoyance --;
     *clairvoyance = '\0';
-    
+}
+
+void toASCII(char * yytext){
+    sprintf(yytext, "%u", (unsigned int) yytext[1]);
 }
