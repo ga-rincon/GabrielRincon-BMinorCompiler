@@ -22,14 +22,18 @@ void run_scan(const char *);
 void parse(const char *);
 void resolve(const char *);
 void typecheck(const char *);
-void ast2dot(const char *);
+void ast2dot(const char *, bool);
 void codegen(const char *, const char *);
 
 int main(int argc, char *argv[]) {
-    if (argc < 3 || (strcmp(argv[1], "-codegen") == 0 && argc != 4)) {
+    bool compact_dot = false;
+
+    if (argc < 3 ||
+        (strcmp(argv[1], "-ast2dot") == 0 && argc != 3 && argc != 4) ||
+        (strcmp(argv[1], "-codegen") == 0 && argc != 4)) {
         fprintf(stderr, "Usage: %s -scan sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -parse sourcefile.bminor\n", argv[0]);
-        fprintf(stderr, "       %s -ast2dot sourcefile.bminor\n", argv[0]);
+        fprintf(stderr, "       %s -ast2dot sourcefile.bminor [-compact]\n", argv[0]);
         fprintf(stderr, "       %s -resolve sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -typecheck sourcefile.bminor\n", argv[0]);
         fprintf(stderr, "       %s -codegen sourcefile.bminor sourcefile.s\n", argv[0]);
@@ -44,7 +48,11 @@ int main(int argc, char *argv[]) {
     } else if (strcmp(option, "-parse") == 0) {
         parse(filename);
     } else if (strcmp(option, "-ast2dot") == 0) {
-        ast2dot(filename);
+        if (argc > 3 && strcmp(argv[3], "-compact") == 0) {
+            compact_dot = true;
+        }
+        ast2dot(filename, compact_dot);
+
     } else if (strcmp(option, "-resolve") == 0) {
         resolve(filename);
     } else if (strcmp(option, "-typecheck") == 0) {
@@ -121,7 +129,7 @@ void codegen(const char *filename, const char *outfn) {
     fclose(output);
 }
 
-void ast2dot(const char *filename) {
+void ast2dot(const char *filename, bool compact) {
     char *color_palette = NULL;
     struct dot_node_counter counter = {0, 0, 0, 0, 0, 0};
 
@@ -140,7 +148,7 @@ void ast2dot(const char *filename) {
            color_palette);
     printf("\n");
 
-    decl_2dot(ast, &counter);
+    decl_2dot(ast, &counter, compact);
 
     printf("}\n");
 }

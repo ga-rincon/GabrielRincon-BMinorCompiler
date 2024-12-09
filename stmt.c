@@ -248,7 +248,7 @@ void stmt_codegen(struct stmt *s) {
     stmt_codegen(s->next);
 }
 
-char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
+char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter, bool compact) {
     char buffer[256], fields[128];
     char *target, *node;
 
@@ -258,41 +258,56 @@ char *stmt_2dot(struct stmt *s, struct dot_node_counter *counter) {
     sprintf(node, "stmt_%04d", counter->stmt++);
 
     fields[0] = 0;
-    if ((target = decl_2dot(s->decl, counter)) != NULL) {
+    if ((target = decl_2dot(s->decl, counter, compact)) != NULL) {
         printf("  %s:decl -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<decl>decl") : strcat(fields, "|<decl>decl");
+        strcat(fields, "<decl>decl|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<decl>decl|");
     }
-    if ((target = expr_2dot(s->init_expr, counter)) != NULL) {
+    if ((target = expr_2dot(s->init_expr, counter, compact)) != NULL) {
         printf("  %s:init_expr -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<init_expr>init_expr") : strcat(fields, "|<init_expr>init_expr");
+        strcat(fields, "<init_expr>init_expr|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<init_expr>init_expr|");
     }
-    if ((target = expr_2dot(s->expr, counter)) != NULL) {
+    if ((target = expr_2dot(s->expr, counter, compact)) != NULL) {
         printf("  %s:expr -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<expr>expr") : strcat(fields, "|<expr>expr");
+        strcat(fields, "<expr>expr|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<expr>expr|");
     }
-    if ((target = expr_2dot(s->next_expr, counter)) != NULL) {
+    if ((target = expr_2dot(s->next_expr, counter, compact)) != NULL) {
         printf("  %s:next_expr -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<next_expr>next_expr") : strcat(fields, "|<next_expr>next_expr");
+        strcat(fields, "<next_expr>next_expr|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<next_expr>next_expr|");
     }
-    if ((target = stmt_2dot(s->body, counter)) != NULL) {
+    if ((target = stmt_2dot(s->body, counter, compact)) != NULL) {
         printf("  %s:body -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<body>body") : strcat(fields, "|<body>body");
+        strcat(fields, "<body>body|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<body>body|");
     }
-    if ((target = stmt_2dot(s->else_body, counter)) != NULL) {
+    if ((target = stmt_2dot(s->else_body, counter, compact)) != NULL) {
         printf("  %s:else_body -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<else_body>else_body") : strcat(fields, "|<else_body>else_body");
+        strcat(fields, "<else_body>else_body|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<else_body>else_body|");
     }
-    if ((target = stmt_2dot(s->next, counter)) != NULL) {
+    if ((target = stmt_2dot(s->next, counter, compact)) != NULL) {
         printf("  %s:next -> %s [color=5]\n", node, target);
-        !fields[0] ? strcat(fields, "<next>next") : strcat(fields, "|<next>next");
+        strcat(fields, "<next>next|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<next>next|");
     }
+    if (strlen(fields) > 0) fields[strlen(fields)-1] = 0;
 
     sprintf(buffer,
             "  %s [shape=record label=\"{%s | {%s}}\" color=5];\n",

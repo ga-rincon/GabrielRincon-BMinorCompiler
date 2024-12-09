@@ -14,7 +14,7 @@ struct symbol *symbol_create(symbol_t kind,
     return s;
 }
 
-char *symbol_2dot(struct symbol *s, struct dot_node_counter *counter) {
+char *symbol_2dot(struct symbol *s, struct dot_node_counter *counter, bool compact) {
     char buffer[256], fields[128];
     char *target, *node;
 
@@ -24,11 +24,14 @@ char *symbol_2dot(struct symbol *s, struct dot_node_counter *counter) {
     sprintf(node, "symbol_%04d", counter->symbol++);
 
     fields[0] = 0;
-    if ((target = type_2dot(s->type, counter)) != NULL) {
+    if ((target = type_2dot(s->type, counter, compact)) != NULL) {
         printf("  %s:type -> %s [color=6]\n", node, target);
         strcat(fields, "<type>type|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<type>type|");
     }
+    if (strlen(fields) > 0) fields[strlen(fields)-1] = 0;
 
     sprintf(buffer,
             "  %s [shape=record label=\"{%s \\\"%s\\\" | {%swhich = %d}}\" color=6];\n",

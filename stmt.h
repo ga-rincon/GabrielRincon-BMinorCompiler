@@ -43,7 +43,7 @@ struct stmt *stmt_create(stmt_t kind, struct decl *decl, struct expr *init_expr,
 void stmt_resolve(struct stmt *, unsigned int *);
 void stmt_typecheck(struct stmt *, struct decl *, unsigned int *);
 void stmt_codegen(struct stmt *);
-char *stmt_2dot(struct stmt *, struct dot_node_counter *);
+char *stmt_2dot(struct stmt *, struct dot_node_counter *, bool);
 
 void stmt_print_stmt_expr(struct expr *);
 void stmt_print_stmt_type(struct type *);

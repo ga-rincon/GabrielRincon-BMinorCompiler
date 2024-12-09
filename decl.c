@@ -239,7 +239,7 @@ void decl_codegen(struct decl *d)  // WRONG
     decl_codegen(d->next);
 }
 
-char *decl_2dot(struct decl *d, struct dot_node_counter *counter) {
+char *decl_2dot(struct decl *d, struct dot_node_counter *counter, bool compact) {
     char buffer[256], fields[128];
     char *target, *node;
 
@@ -249,31 +249,42 @@ char *decl_2dot(struct decl *d, struct dot_node_counter *counter) {
     sprintf(node, "decl_%04d", counter->decl++);
 
     fields[0] = 0;
-    if ((target = type_2dot(d->type, counter)) != NULL) {
+    if ((target = type_2dot(d->type, counter, compact)) != NULL) {
         printf("  %s:type -> %s [color=1]\n", node, target);
-        !fields[0] ? strcat(fields, "<type>type") : strcat(fields, "|<type>type");
+        strcat(fields, "<type>type|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<type>type|");
     }
-    if ((target = expr_2dot(d->value, counter)) != NULL) {
+    if ((target = expr_2dot(d->value, counter, compact)) != NULL) {
         printf("  %s:value -> %s [color=1]\n", node, target);
-        !fields[0] ? strcat(fields, "<value>value") : strcat(fields, "|<value>value");
+        strcat(fields, "<value>value|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<value>value|");
     }
-    if ((target = stmt_2dot(d->code, counter)) != NULL) {
+    if ((target = stmt_2dot(d->code, counter, compact)) != NULL) {
         printf("  %s:code -> %s [color=1]\n", node, target);
-        !fields[0] ? strcat(fields, "<code>code") : strcat(fields, "|<code>code");
+        strcat(fields, "<code>code|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<code>code|");
     }
-    if ((target = symbol_2dot(d->symbol, counter)) != NULL) {
+    if ((target = symbol_2dot(d->symbol, counter, compact)) != NULL) {
         printf("  %s:symbol -> %s [color=1]\n", node, target);
-        !fields[0] ? strcat(fields, "<symbol>symbol") : strcat(fields, "|<symbol>symbol");
+        strcat(fields, "<symbol>symbol|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<symbol>symbol|");
     }
-    if ((target = decl_2dot(d->next, counter)) != NULL) {
+    if ((target = decl_2dot(d->next, counter, compact)) != NULL) {
         printf("  %s:next -> %s [color=1]\n", node, target);
-        !fields[0] ? strcat(fields, "<next>next") : strcat(fields, "|<next>next");
+        strcat(fields, "<next>next|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<next>next|");
     }
+    if (strlen(fields) > 0) fields[strlen(fields)-1] = 0;
 
     sprintf(buffer,
             "  %s [shape=record label=\"{DECL \\\"%s\\\" | {%s}}\" color=1];\n",

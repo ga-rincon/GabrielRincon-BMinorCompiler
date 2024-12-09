@@ -107,7 +107,7 @@ void param_list_codegen(struct param_list *p) {
     p = p->next;
 }
 
-char *param_list_2dot(struct param_list *p, struct dot_node_counter *counter) {
+char *param_list_2dot(struct param_list *p, struct dot_node_counter *counter, bool compact) {
     char buffer[256], fields[128];
     char *target, *node;
 
@@ -117,21 +117,28 @@ char *param_list_2dot(struct param_list *p, struct dot_node_counter *counter) {
     sprintf(node, "param_%04d", counter->decl++);
 
     fields[0] = 0;
-    if ((target = type_2dot(p->type, counter)) != NULL) {
-        !fields[0] ? strcat(fields, "<type>type") : strcat(fields, "|<type>type");
+    if ((target = type_2dot(p->type, counter, compact)) != NULL) {
         printf("  %s:type -> %s [color=4]\n", node, target);
+        strcat(fields, "<type>type|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<type>type|");
     }
-    if ((target = symbol_2dot(p->symbol, counter)) != NULL) {
-        !fields[0] ? strcat(fields, "<symbol>symbol") : strcat(fields, "|<symbol>symbol");
+    if ((target = symbol_2dot(p->symbol, counter, compact)) != NULL) {
         printf("  %s:symbol -> %s [color=4]\n", node, target);
+        strcat(fields, "<symbol>symbol|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<symbol>symbol|");
     }
-    if ((target = param_list_2dot(p->next, counter)) != NULL) {
-        !fields[0] ? strcat(fields, "<next>next") : strcat(fields, "|<next>next");
+    if ((target = param_list_2dot(p->next, counter, compact)) != NULL) {
         printf("  %s:next -> %s [color=4]\n", node, target);
+        strcat(fields, "<next>next|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<next>next|");
     }
+    if (strlen(fields) > 0) fields[strlen(fields)-1] = 0;
 
     sprintf(buffer,
             "  %s [shape=record label=\"{PARAM_LIST \\\"%s\\\" | {%s}}\" color=4];\n",

@@ -38,6 +38,6 @@ struct type *type_create(type_t kind, struct type *subtype, struct param_list *p
 bool type_equals(struct type *, struct type *);
 struct type *type_copy(struct type *);
 void type_delete(struct type *);
-char *type_2dot(struct type *, struct dot_node_counter *);
+char *type_2dot(struct type *, struct dot_node_counter *, bool);
 
 #endif

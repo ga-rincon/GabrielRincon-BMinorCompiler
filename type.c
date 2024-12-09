@@ -49,7 +49,7 @@ void type_delete(struct type *t) {
     free(t);
 }
 
-char *type_2dot(struct type *t, struct dot_node_counter *counter) {
+char *type_2dot(struct type *t, struct dot_node_counter *counter, bool compact) {
     char buffer[256], fields[128];
     char *target, *node;
 
@@ -59,21 +59,28 @@ char *type_2dot(struct type *t, struct dot_node_counter *counter) {
     sprintf(node, "type_%04d", counter->type++);
 
     fields[0] = 0;
-    if ((target = param_list_2dot(t->params, counter)) != NULL) {
+    if ((target = param_list_2dot(t->params, counter, compact)) != NULL) {
         printf("  %s:params -> %s [color=2]\n", node, target);
-        !fields[0] ? strcat(fields, "<params>params") : strcat(fields, "|<params>params");
+        strcat(fields, "<params>params|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<params>params|");
     }
-    if ((target = type_2dot(t->subtype, counter)) != NULL) {
+    if ((target = type_2dot(t->subtype, counter, compact)) != NULL) {
         printf("  %s:subtype -> %s [color=2]\n", node, target);
-        !fields[0] ? strcat(fields, "<subtype>subtype") : strcat(fields, "|<subtype>subtype");
+        strcat(fields, "<subtype>subtype|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<subtype>subtype|");
     }
-    if ((target = expr_2dot(t->array_size, counter)) != NULL) {
+    if ((target = expr_2dot(t->array_size, counter, compact)) != NULL) {
         printf("  %s:array_size -> %s [color=2]\n", node, target);
-        !fields[0] ? strcat(fields, "<array_size>array_size") : strcat(fields, "|<array_size>array_size");
+        strcat(fields, "<array_size>array_size|");
         free(target);
+    } else if (!compact) {
+        strcat(fields, "<array_size>array_size|");
     }
+    if (strlen(fields) > 0) fields[strlen(fields)-1] = 0;
 
     sprintf(buffer,
             "  %s [shape=record label=\"{%s | {%s}}\" color=2];\n",

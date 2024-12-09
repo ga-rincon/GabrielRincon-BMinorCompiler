@@ -25,6 +25,6 @@ struct decl *decl_create(char *, struct type *, struct expr *, struct stmt *, st
 void decl_resolve(struct decl *, unsigned int *);
 void decl_typecheck(struct decl *, unsigned int *);
 void decl_codegen(struct decl *);
-char *decl_2dot(struct decl *, struct dot_node_counter *);
+char *decl_2dot(struct decl *, struct dot_node_counter *, bool);
 
 #endif

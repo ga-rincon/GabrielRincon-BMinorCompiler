@@ -23,7 +23,7 @@ static const char *const SYMBOL_LABEL[] = {
     [SYMBOL_GLOBAL] = "SYMBOL_GLOBAL"};
 
 struct symbol *symbol_create(symbol_t kind, struct type *type, char *name);
-char *symbol_2dot(struct symbol *, struct dot_node_counter *);
+char *symbol_2dot(struct symbol *, struct dot_node_counter *, bool);
 
 /* This function returns a string which is a fragment of an
 instruction, representing the address computation needed
