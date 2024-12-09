@@ -9,6 +9,8 @@
 #include "print.h"
 #include "scope.h"
 
+int funcexit;
+
 void stmt_print_stmt_type(struct type *);
 
 struct stmt *stmt_create(stmt_t kind,
@@ -44,9 +46,6 @@ void stmt_resolve(struct stmt *s, unsigned int *errors) {
             expr_resolve(s->expr, errors);
             break;
         case STMT_IF:
-            expr_resolve(s->expr, errors);
-            stmt_resolve(s->body, errors);
-            break;
         case STMT_IF_ELSE:
             expr_resolve(s->expr, errors);
             stmt_resolve(s->body, errors);
@@ -65,9 +64,7 @@ void stmt_resolve(struct stmt *s, unsigned int *errors) {
             expr_resolve(s->expr, errors);
             break;
         case STMT_BLOCK:
-            scope_enter();
             stmt_resolve(s->body, errors);
-            scope_exit();
             break;
     }
 
@@ -165,11 +162,11 @@ void stmt_codegen(struct stmt *s) {
             elsecase = label_create();
             exitcase = label_create();
             expr_codegen(s->expr);
-            instruction_write("  CMP $1, %s\n",
+            instruction_write("  CMP $0, %s\n",
                               scratch_name(s->expr->reg));
-            instruction_write("  JNE %s\n",
-                              label_name(elsecase));
             scratch_free(s->expr->reg);
+            instruction_write("  JE %s\n",
+                              label_name(elsecase));
 
             stmt_codegen(s->body);
             instruction_write("  JMP %s\n",
@@ -196,14 +193,18 @@ void stmt_codegen(struct stmt *s) {
                               label_name(loopcase));
             if (s->expr) {
                 expr_codegen(s->expr);
-                instruction_write("  CMP $1, %s\n",
+                instruction_write("  CMP $0, %s\n",
                                   scratch_name(s->expr->reg));
-                instruction_write("  JNE %s\n",
+                scratch_free(s->expr->reg);
+                instruction_write("  JE %s\n",
                                   label_name(exitcase));
             }
 
             stmt_codegen(s->body);
-            expr_codegen(s->next_expr);
+            if (s->next_expr) {
+                expr_codegen(s->next_expr);
+                scratch_free(s->next_expr->reg);
+            }
             instruction_write("  JMP %s\n",
                               label_name(loopcase));
             instruction_write("%s: \n",
@@ -240,6 +241,8 @@ void stmt_codegen(struct stmt *s) {
             expr_codegen(s->expr);
             instruction_write("  MOVQ %s, %%rax\n",
                               scratch_name(s->expr->reg));
+            instruction_write("  JMP %s\n",
+                              label_name(funcexit));
             scratch_free(s->expr->reg);
         case STMT_BLOCK:
             stmt_codegen(s->body);

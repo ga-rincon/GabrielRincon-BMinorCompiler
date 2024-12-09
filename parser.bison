@@ -140,14 +140,14 @@ struct decl* ast = NULL;
     | unmatched_statement                                                              {$$ = $1;}
     ;
 
-    matched_statement : TOKEN_IF TOKEN_L_REG_BRACKET expr TOKEN_R_REG_BRACKET matched_statement TOKEN_ELSE matched_statement    {$$ = stmt_create(STMT_IF, 0, 0, $3, 0, $5, $7, 0);}
+    matched_statement : TOKEN_IF TOKEN_L_REG_BRACKET expr TOKEN_R_REG_BRACKET matched_statement TOKEN_ELSE matched_statement    {$$ = stmt_create(STMT_IF_ELSE, 0, 0, $3, 0, $5, $7, 0);}
     | for_loop matched_statement                                                                                                {$1->body = $2; $$ = $1;}
     | while_loop matched_statement                                                                                              {$1->body = $2; $$ = $1;}
     | other_statement                                                                                                           {$$ = $1;}
     ;
 
     unmatched_statement : TOKEN_IF TOKEN_L_REG_BRACKET expr TOKEN_R_REG_BRACKET statement                       {$$ = stmt_create(STMT_IF, 0, 0, $3, 0, $5, 0, 0);}
-    | TOKEN_IF TOKEN_L_REG_BRACKET expr TOKEN_R_REG_BRACKET matched_statement TOKEN_ELSE unmatched_statement    {$$ = stmt_create(STMT_IF, 0, 0, $3, 0, $5, $7, 0);}
+    | TOKEN_IF TOKEN_L_REG_BRACKET expr TOKEN_R_REG_BRACKET matched_statement TOKEN_ELSE unmatched_statement    {$$ = stmt_create(STMT_IF_ELSE, 0, 0, $3, 0, $5, $7, 0);}
     | for_loop unmatched_statement                                                                              {$1->body = $2; $$ = $1;}
     | while_loop unmatched_statement                                                                            {$1->body = $2; $$ = $1;}
     ;

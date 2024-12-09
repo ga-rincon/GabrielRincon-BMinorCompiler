@@ -65,7 +65,7 @@ false                                           { return TOKEN_FALSE; }
 
 (_|{LETTER})({LETTER}|{DIGIT}|_)*               { return TOKEN_IDENT; }
 {DIGIT}+                                        { return TOKEN_INT; }
-\'([^'\\\n]|\\[^\n\s])\'                        { toASCII(yytext); return TOKEN_CHAR; }
+\'([^'\\\n]|\\[^\n\s])\'                        { unscape(yytext); toASCII(yytext); return TOKEN_CHAR; }
 \"([^"\\\n]|\\[^\n\s]){0,256}\"                 { unscape(yytext); return TOKEN_STRING; }
 .                                               { return TOKEN_ERROR; }
 %%
@@ -79,6 +79,7 @@ void unscape(char * yytext){
     curr ++;
 
     while(*curr != '\0') {
+/*
         if(*curr == '\\'){
             curr ++;
             switch(*curr) {
@@ -88,19 +89,21 @@ void unscape(char * yytext){
                 case '\\':
                     *clairvoyance = '\\';
                     break;
-                // TODO
-                /*case 'n':
+                case 'n':
                     *clairvoyance = '\n';
                     break;
                 case 't':
                     *clairvoyance = '\t';
-                    break;*/
+                    break;
                 default:
                     *clairvoyance = *curr;
             }
         } else {
+*/
             *clairvoyance = *curr;
+/*
         }
+*/
         curr++;
         clairvoyance++;
     }
@@ -110,5 +113,5 @@ void unscape(char * yytext){
 }
 
 void toASCII(char * yytext){
-    sprintf(yytext, "%u", (unsigned int) yytext[1]);
+    sprintf(yytext, "%u", (unsigned int) yytext[0]);
 }

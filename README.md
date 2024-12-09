@@ -1,9 +1,21 @@
-# Cool-Compiler
+# Bminor-Compiler
 
 Gabriel Rincon (218624734)
 
+## Building
 
-## Compile the bminor files and execute the resulting code:
+To make the compiler run
+```bash
+make clean bminor
+```
+
+To compile and bminor program
+```bash
+make bcc <source.bminor>
+```
+Resultin file will be `source.bin`.
+
+## Compile all the bminor files and execute the resulting code
 ```bash
 find tests/codegen/ -name good\*.bminor | sort -V | while read s; do
 make bcc $s || break
@@ -14,6 +26,8 @@ done
 ```
 
 ## DOT Diagrams
+
+The repository includes SVG files for all the ASTs successfully generated in the same directory as the bminor source file. You should only need to rerun this if you make a change to parsing, make a change to a bminor source file or change the way the diagrams are generated. If you do decide to regenerate the diagrams, you will need to have graphviz installed on your machine.
 
 These turned out to be very useful to investigate issues with the code.
 

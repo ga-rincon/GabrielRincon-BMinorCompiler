@@ -10,6 +10,7 @@
 #include "type.h"
 
 extern struct scope *scope_top;
+extern int funcexit;
 int localcounter;
 
 struct decl *decl_create(char *name,
@@ -31,7 +32,7 @@ void decl_print_resolution(struct decl *d) {
     if (scope_level() == 1) {
         fprintf(stderr, "%s resolves to global %s\n", d->name, d->name);
     } else {
-        fprintf(stderr, "%s resolves to local %d\n", d->name, scope_top->pos - 1);
+        fprintf(stderr, "%s resolves to local %d\n", d->name, d->symbol->which);
     }
 }
 
@@ -154,13 +155,25 @@ void decl_codegen(struct decl *d)  // WRONG
         case SYMBOL_LOCAL:
             switch (d->type->kind) {
                 case TYPE_STRING:
-                    instruction_write(".data\n%s: \n",
-                                      data_name(d->value->reg));
-                    instruction_write(".string \"%s\"\n",
-                                      d->value->string_literal);
-                    instruction_write(".text\nMOVQ $%s, %s\n",
-                                      data_name(d->value->reg),
-                                      symbol_codegen(d->symbol));
+                    if (d->value->string_literal) {
+                        instruction_write(".data\n%s: \n",
+                                          data_name(d->value->reg));
+                        instruction_write(".string \"%s\"\n",
+                                          d->value->string_literal);
+
+                        instruction_write(".text\n");
+                        instruction_write("  MOVQ $%s, %s\n",
+                                          data_name(d->value->reg),
+                                          symbol_codegen(d->symbol));
+                    } else {
+                        instruction_write("  MOVQ $%s, %s\n",
+                                          symbol_codegen(scope_lookup(d->value->name)),
+                                          symbol_codegen(d->symbol));
+                        /*instruction_write("  MOVQ %s, %s\n",
+                                          scratch_name(e->left->reg),
+                                          symbol_codegen(scope_lookup(e->left->name)));
+                    */}
+
                     break;
                 default:
                     if (d->value) {
@@ -205,13 +218,15 @@ void decl_codegen(struct decl *d)  // WRONG
                     instruction_write("  PUSHQ %%rbp\n");
                     instruction_write("  MOVQ %%rsp, %%rbp\n");
                     param_list_codegen(d->type->params);
-                    instruction_write("  SUBQ $%d, %%rsp\n", (d->localvars + 1) * 8);
+                    instruction_write("  SUBQ $%d, %%rsp\n", (d->localvars) * 8);
                     instruction_write("  PUSHQ %%rbx\n");
                     instruction_write("  PUSHQ %%r12\n");
                     instruction_write("  PUSHQ %%r13\n");
                     instruction_write("  PUSHQ %%r14\n");
                     instruction_write("  PUSHQ %%r15\n");
+                    funcexit = label_create();
                     stmt_codegen(d->code);
+                    instruction_write("%s: \n", label_name(funcexit));
                     instruction_write("  POPQ %%r15\n");
                     instruction_write("  POPQ %%r14\n");
                     instruction_write("  POPQ %%r13\n");
@@ -220,7 +235,6 @@ void decl_codegen(struct decl *d)  // WRONG
                     instruction_write("  MOVQ %%rbp, %%rsp\n");
                     instruction_write("  POPQ %%rbp\n");
                     instruction_write("  RET\n");
-                    instruction_write(".text\n");
                     break;
                 default:
                     if (d->value) {

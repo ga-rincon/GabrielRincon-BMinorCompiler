@@ -43,7 +43,8 @@ void param_list_resolve(struct param_list *p, unsigned int *errors) {
         fprintf(stderr, "resolve error: %s is already defined in this scope\n", p->name);
         (*errors)++;
     } else {
-        scope_bind(p->name, symbol_create(SYMBOL_PARAM, p->type, p->name));
+        p->symbol = symbol_create(SYMBOL_PARAM, p->type, p->name);
+        scope_bind(p->name, p->symbol);
         fprintf(stderr, "%s resolves to param %d\n", p->name, scope_top->pos - 1);
     }
 
@@ -70,7 +71,7 @@ void param_list_delete(struct param_list *p) {
     free(p);
 }
 
-bool param_list_call_cmp(struct expr *p, struct param_list *q) {
+bool param_list_call_cmp(struct expr *p, struct param_list *q, unsigned int *errors) {
     if (!p && !q) {
         return true;
     }
@@ -78,15 +79,15 @@ bool param_list_call_cmp(struct expr *p, struct param_list *q) {
         return false;
     }
     if (p->right == NULL) {
-        if (type_equals(expr_typecheck(p->left, 0), q->type)) {
-            return param_list_call_cmp(NULL, q->next);
+        if (type_equals(expr_typecheck(p->left, errors), q->type)) {
+            return param_list_call_cmp(NULL, q->next, errors);
         } else {
             return false;
         }
     } else {
         if (type_equals(expr_typecheck(p->left, 0), q->type)) {
             if (q->next) {
-                return param_list_call_cmp(p->right, q->next);
+                return param_list_call_cmp(p->right, q->next, errors);
             } else {
                 return false;
             }

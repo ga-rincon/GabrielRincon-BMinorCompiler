@@ -38,7 +38,8 @@ void scope_bind(const char *name, struct symbol *sym) {
     hash_table_insert(scope_top->table, name, sym);
     scope_top->pos++;
 
-    localcounter = sym->which;
+    localcounter++;
+    sym->which = scope_top->pos - 1;
 
     return;
 }

@@ -227,7 +227,7 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors) {
                     printf("typecheck error: ");
                     type_print(lt);
                     printf(" (");
-                    expr_print(e->left, 0, 0);
+                    expr_print(e, 0, 0);
                     printf(") may not have been initialized (assumed to be integer)\n");
                     (*errors)++;
                     result = type_create(TYPE_INTEGER, 0, 0, 0);
@@ -265,7 +265,7 @@ struct type *expr_typecheck(struct expr *e, unsigned int *errors) {
             } else {
                 if (e->right != NULL) {
                     if (e->right->left->kind == EXPR_ARG) {
-                        if (!param_list_call_cmp(e->right->left, e->left->symbol->type->params)) {
+                        if (!param_list_call_cmp(e->right->left, e->left->symbol->type->params, errors)) {
                             printf("typecheck error: function call ");
                             type_print(rt);
                             printf(" (");
@@ -334,7 +334,7 @@ void expr_codegen(struct expr *e) {
                               scratch_name(e->left->reg));
             instruction_write("  MOVQ %s, %s\n",
                               scratch_name(e->left->reg),
-                              symbol_codegen(scope_lookup(e->left->name)));
+                              symbol_codegen(e->left->symbol));
             e->reg = e->left->reg;
             break;
         case EXPR_INTEGER_LITERAL:
@@ -411,7 +411,7 @@ void expr_codegen(struct expr *e) {
             expr_codegen(e->right);
             instruction_write("  MOVQ %s, %%rax\n",
                               scratch_name(e->left->reg));
-            instruction_write("  CQO");
+            instruction_write("  CQO\n");
             instruction_write("  IDIVQ %s\n",
                               scratch_name(e->right->reg));
             instruction_write("  MOVQ %%rdx, %s\n",
@@ -436,8 +436,8 @@ void expr_codegen(struct expr *e) {
             expr_codegen(e->left);
             expr_codegen(e->right);
             instruction_write("  ANDQ %s, %s\n",
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             e->reg = e->right->reg;
             scratch_free(e->left->reg);
             break;
@@ -445,8 +445,8 @@ void expr_codegen(struct expr *e) {
             expr_codegen(e->left);
             expr_codegen(e->right);
             instruction_write("  ORQ %s, %s\n",
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             e->reg = e->right->reg;
             scratch_free(e->left->reg);
             break;
@@ -462,8 +462,8 @@ void expr_codegen(struct expr *e) {
             trueEntry = label_create();
             endEntry = label_create();
             instruction_write("  CMP %s, %s\n",  // Compare the two values
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             instruction_write("  JE %s\n",  // If they are equal, go to the true condition
                               label_name(trueEntry));
             instruction_write("  MOVQ $0, %s\n",  // Assume false and jump to end
@@ -485,8 +485,8 @@ void expr_codegen(struct expr *e) {
             trueEntry = label_create();
             endEntry = label_create();
             instruction_write("  CMP %s, %s\n",  // Compare the two values
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             instruction_write("  JNE %s\n",  // If they are equal, go to the true condition
                               label_name(trueEntry));
             instruction_write("  MOVQ $0, %s\n",  // Assume false and jump to end
@@ -508,8 +508,8 @@ void expr_codegen(struct expr *e) {
             trueEntry = label_create();
             endEntry = label_create();
             instruction_write("  CMP %s, %s\n",  // Compare the two values
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             instruction_write("  JL %s\n",  // If they are equal, go to the true condition
                               label_name(trueEntry));
             instruction_write("  MOVQ $0, %s\n",  // Assume false and jump to end
@@ -531,8 +531,8 @@ void expr_codegen(struct expr *e) {
             trueEntry = label_create();
             endEntry = label_create();
             instruction_write("  CMP %s, %s\n",  // Compare the two values
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             instruction_write("  JG %s\n",  // If they are equal, go to the true condition
                               label_name(trueEntry));
             instruction_write("  MOVQ $0, %s\n",  // Assume false and jump to end
@@ -554,8 +554,8 @@ void expr_codegen(struct expr *e) {
             trueEntry = label_create();
             endEntry = label_create();
             instruction_write("  CMP %s, %s\n",  // Compare the two values
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             instruction_write("  JLE %s\n",  // If they are equal, go to the true condition
                               label_name(trueEntry));
             instruction_write("  MOVQ $0, %s\n",  // Assume false and jump to end
@@ -577,8 +577,8 @@ void expr_codegen(struct expr *e) {
             trueEntry = label_create();
             endEntry = label_create();
             instruction_write("  CMP %s, %s\n",  // Compare the two values
-                              scratch_name(e->left->reg),
-                              scratch_name(e->right->reg));
+                              scratch_name(e->right->reg),
+                              scratch_name(e->left->reg));
             instruction_write("  JGE %s\n",  // If they are equal, go to the true condition
                               label_name(trueEntry));
             instruction_write("  MOVQ $0, %s\n",  // Assume false and jump to end
@@ -613,12 +613,22 @@ void expr_codegen(struct expr *e) {
             expr_codegen(e->left);
             instruction_write("  ADDQ $1, %s\n",
                               scratch_name(e->left->reg));
+            if(e->left->kind == EXPR_NAME){
+                instruction_write("  MOVQ %s, %s\n", 
+                                scratch_name(e->left->reg),
+                                symbol_codegen(e->left->symbol));
+            }
             e->reg = e->left->reg;
             break;
         case EXPR_DECR:
             expr_codegen(e->left);
             instruction_write("  SUBQ $1, %s\n",
                               scratch_name(e->left->reg));
+            if(e->left->kind == EXPR_NAME){
+                instruction_write("  MOVQ %s, %s\n", 
+                                scratch_name(e->left->reg),
+                                symbol_codegen(e->left->symbol));
+            }
             e->reg = e->left->reg;
             break;
         case EXPR_CALL:
